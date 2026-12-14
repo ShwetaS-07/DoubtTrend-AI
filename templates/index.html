@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card shadow-sm p-4">
+            <h3 class="mb-3 text-primary">Submit Academic Doubt</h3>
+            <p class="text-muted">Enter your question naturally. Our AI engine will automatically extract the core subject and topic module.</p>
+            
+            {% if success %}
+            <div class="alert alert-success">
+                <strong>Doubt Categorized!</strong><br>
+                Predicted Subject: <b>{{ predicted_sub }}</b> | Topic: <b>{{ predicted_top }}</b>
+            </div>
+            {% endif %}
+
+            <form action="/submit-doubt" method="POST">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <div class="mb-3">
+                    <label for="doubt_text" class="form-label">Describe your difficulty or question:</label>
+                    <textarea class="form-control" id="doubt_text" name="doubt_text" rows="4" placeholder="e.g., How do I convert a relation from 2NF to 3NF?" required></textarea>
+                </div>
+                <button type="submit" class="btn btn-primary w-100">Analyze & Submit</button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

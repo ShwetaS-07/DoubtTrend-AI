@@ -1,0 +1,63 @@
+{% extends 'base.html' %}
+{% block content %}
+<section aria-labelledby="approval-title">
+    <div class="mb-4">
+            <span class="text-primary fw-semibold text-uppercase small">Admin access</span>
+        <h1 class="h2 mt-2 mb-2" id="approval-title">Student approval requests</h1>
+        <p class="text-secondary mb-0">
+            Review the submitted details to verify each student. Approved students
+            can use the app; declined requests may be corrected and submitted again.
+        </p>
+    </div>
+
+    {% if students %}
+    <div class="card p-3 p-md-4">
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th scope="col">Account</th>
+                        <th scope="col">Full name</th>
+                        <th scope="col">Verified email</th>
+                        <th scope="col">USN</th>
+                        <th scope="col">Branch</th>
+                        <th scope="col">Semester</th>
+                        <th scope="col">Decision</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for student in students %}
+                    <tr>
+                        <td>{{ student.username }}</td>
+                        <td>{{ student.full_name }}</td>
+                        <td>{{ student.email }}</td>
+                        <td>{{ student.usn }}</td>
+                        <td>{{ student.branch }}</td>
+                        <td>{{ student.semester }}</td>
+                        <td>
+                            <div class="d-flex flex-wrap gap-2">
+                                <form method="post"
+                                      action="{{ url_for('review_student_access', student_id=student.id, action='approve') }}"
+                                      data-confirm="Approve {{ student.username }}'s account and allow access to the student features?">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                    <button class="btn btn-sm btn-success" type="submit">Approve</button>
+                                </form>
+                                <form method="post"
+                                      action="{{ url_for('review_student_access', student_id=student.id, action='reject') }}"
+                                      data-confirm="Decline {{ student.username }}'s request? They can update their details and resubmit.">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                    <button class="btn btn-sm btn-outline-danger" type="submit">Decline</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% else %}
+    <div class="alert alert-info" role="status">There are no student requests waiting for review.</div>
+    {% endif %}
+</section>
+{% endblock %}

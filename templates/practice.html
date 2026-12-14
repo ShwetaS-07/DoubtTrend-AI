@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="row">
+    <div class="col-md-10 offset-md-1">
+        <h2 class="mb-3 text-primary">Recommended Practice Module</h2>
+        <p class="text-muted">Based on overall class difficulty trends, practice questions are highlighted below.</p>
+
+        <div class="card p-4 shadow-sm mb-4">
+            <h4>Topic: Normalization (DBMS)</h4>
+            <p class="fw-bold">Q1. Given relation R(A, B, C, D) with Functional Dependencies A -> B, B -> C, C -> D. What is the highest Normal Form?</p>
+            
+            <div class="form-check my-2">
+                <input class="form-check-input" type="radio" name="q1" id="opt1">
+                <label class="form-check-label" for="opt1">1NF</label>
+            </div>
+            <div class="form-check my-2">
+                <input class="form-check-input" type="radio" name="q1" id="opt2">
+                <label class="form-check-label" for="opt2">2NF</label>
+            </div>
+            <div class="form-check my-2">
+                <input class="form-check-input" type="radio" name="q1" id="opt3">
+                <label class="form-check-label" for="opt3">3NF</label>
+            </div>
+            <button class="btn btn-outline-success mt-3" onclick="alert('Correct! The relation is in 2NF due to transitive dependency.')">Submit Answer</button>
+        </div>
+    </div>
+</div>
+{% endblock %}

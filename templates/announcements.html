@@ -1,0 +1,19 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class="mb-4" aria-labelledby="announcements-title">
+    <span class="quiz-eyebrow">FROM YOUR TEACHERS</span>
+    <h1 class="h2 mt-2 mb-1" id="announcements-title">Announcements</h1>
+    <p class="text-muted mb-0">Important subject updates from your teachers.</p>
+</section>
+
+{% for announcement in announcements %}
+<article class="card p-3 p-md-4 mb-3">
+    <span class="quiz-topic-badge">{{ announcement.subject }}</span>
+    <h2 class="h5 mt-3 mb-1">{{ announcement.title }}</h2>
+    <p class="small text-muted">{{ announcement.created_at.strftime('%Y-%m-%d %H:%M') }}</p>
+    <p class="mb-0">{{ announcement.body }}</p>
+</article>
+{% else %}
+<p class="text-muted">There are no announcements yet.</p>
+{% endfor %}
+{% endblock %}

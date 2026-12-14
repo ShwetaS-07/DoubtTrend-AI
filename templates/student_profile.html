@@ -1,0 +1,96 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-12 col-lg-8 col-xl-7">
+        <section class="card p-4 p-md-5" aria-labelledby="profile-title">
+            <div class="mb-4">
+                <span class="text-primary fw-semibold text-uppercase small">Student profile</span>
+                <h1 class="h2 mt-2 mb-2" id="profile-title">Your details</h1>
+                <p class="text-secondary mb-0">
+                    Provide these details so an admin can verify your student account. They are
+                    used for access approval and are not shown on the teacher analytics dashboard.
+                </p>
+            </div>
+
+            <form method="post">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                {% if change_email %}
+                <input type="hidden" name="change_email" value="1">
+                {% endif %}
+
+                <div class="mb-3">
+                    <label class="form-label fw-semibold" for="email">Email address</label>
+                    {% if profile.email_verified_at and not change_email %}
+                    <div class="input-group">
+                        <input class="form-control" id="email" type="email"
+                               value="{{ profile.email }}" readonly>
+                        <span class="input-group-text text-success fw-semibold">Verified</span>
+                    </div>
+                    {% else %}
+                    <input class="form-control" id="email" type="email"
+                           value="{{ profile.email }}" readonly>
+                    <div class="form-text">A verification code was sent to this email when you created your account.</div>
+                    {% endif %}
+                </div>
+
+                {% if not profile.email_verified_at and profile.email_verification_token_hash %}
+                <div class="rounded bg-light p-3 mb-3">
+                    <label class="form-label fw-semibold" for="otp">Email verification code</label>
+                    <div class="input-group">
+                        <input class="form-control" id="otp" name="otp" type="text"
+                               inputmode="numeric" pattern="[0-9]{6}" minlength="6" maxlength="6"
+                               autocomplete="one-time-code" placeholder="Enter 6-digit code">
+                        <button class="btn btn-primary" type="submit"
+                                name="action" value="confirm_email" formnovalidate>
+                            Verify code
+                        </button>
+                    </div>
+                    <div class="form-text">Enter the code you received when you created your account. It expires in 5 minutes.</div>
+                </div>
+                {% endif %}
+
+                <div class="mb-3">
+                    <label class="form-label fw-semibold" for="full_name">Full name</label>
+                    <input class="form-control" id="full_name" name="full_name" type="text"
+                           autocomplete="name" maxlength="120" required
+                           value="{{ request.form.get('full_name', profile.full_name or '') }}">
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-semibold" for="usn">USN</label>
+                    <input class="form-control text-uppercase" id="usn" name="usn" type="text"
+                           minlength="10" maxlength="10" pattern="[A-Za-z0-9]{10}"
+                           title="Enter exactly 10 letters and numbers, with no spaces or symbols."
+                           autocomplete="off" required
+                           value="{{ request.form.get('usn', profile.usn or '') }}">
+                    <div class="form-text">Enter exactly 10 letters and numbers.</div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-semibold" for="branch">Branch</label>
+                    <input class="form-control" id="branch" name="branch" type="text"
+                           maxlength="100" autocomplete="organization-title"
+                           placeholder="Enter your branch" required
+                           value="{{ request.form.get('branch', profile.branch or '') }}">
+                </div>
+
+                <div class="mb-4">
+                    <label class="form-label fw-semibold" for="semester">Semester</label>
+                    <select class="form-select" id="semester" name="semester" required>
+                        <option value="">Choose your semester</option>
+                        {% for semester in range(1, 9) %}
+                        <option value="{{ semester }}"
+                                {% if request.form.get('semester', profile.semester|string if profile.semester else '') == semester|string %}selected{% endif %}>
+                            {{ semester }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <button class="btn btn-primary w-100" type="submit"
+                        name="action" value="save_profile">Save and continue</button>
+            </form>
+        </section>
+    </div>
+</div>
+{% endblock %}

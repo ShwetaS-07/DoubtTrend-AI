@@ -1,0 +1,28 @@
+<button id="chat-launcher" class="chat-launcher" type="button" aria-label="Open notes chatbot" aria-expanded="false">
+    <svg viewBox="0 0 64 64" role="img" aria-hidden="true">
+        <rect x="11" y="17" width="42" height="34" rx="12" fill="#ffffff"/>
+        <rect x="17" y="24" width="30" height="18" rx="8" fill="#2563eb"/>
+        <circle cx="25" cy="33" r="3" fill="#ffffff"/>
+        <circle cx="39" cy="33" r="3" fill="#ffffff"/>
+        <path d="M25 46h14M32 11v6M28 10h8" stroke="#ffffff" stroke-width="4" stroke-linecap="round"/>
+        <path d="M21 51v5m22-5v5" stroke="#ffffff" stroke-width="4" stroke-linecap="round"/>
+    </svg>
+</button>
+
+<section id="chat-panel" class="chat-panel" aria-label="Chat with class notes" aria-hidden="true">
+    <header class="chat-header">
+        <div>
+            <strong>Notes Helper</strong>
+            <div class="chat-subtitle">Answers are found in teacher notes</div>
+        </div>
+        <button id="chat-close" class="chat-close" type="button" aria-label="Close chatbot">&times;</button>
+    </header>
+    <div id="chat-messages" class="chat-messages" role="log" aria-live="polite">
+        <div class="chat-message bot-message">Hi! Ask me a question and I’ll look for relevant passages in your teachers’ notes.</div>
+    </div>
+    <form id="chat-form" class="chat-form">
+        <input id="chat-input" type="text" maxlength="1000" placeholder="Ask about your lesson..." autocomplete="off" required>
+        <button id="chat-send" type="submit" aria-label="Send question">Send</button>
+    </form>
+    <div class="chat-privacy">Private teacher notes are not shown as files to students.</div>
+</section>

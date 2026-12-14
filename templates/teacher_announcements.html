@@ -1,0 +1,75 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class="mb-4" aria-labelledby="teacher-announcements-title">
+    <span class="quiz-eyebrow">SUBJECT UPDATES</span>
+    <h1 class="h2 mt-2 mb-1" id="teacher-announcements-title">Announcements</h1>
+    <p class="text-muted mb-0">Share important updates with students. Each message is labeled with its subject.</p>
+</section>
+
+<section class="card p-3 p-md-4 mb-4">
+    {% if not assigned_subjects %}<div class="alert alert-warning">An admin must assign a subject before you can post an announcement.</div>{% endif %}
+    <form method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <div class="mb-3">
+            <label class="form-label" for="announcement-subject">Subject</label>
+            <select class="form-select" id="announcement-subject" name="subject" required>
+                <option value="">Choose an assigned subject</option>
+                {% for subject in assigned_subjects %}<option value="{{ subject }}">{{ subject }}</option>{% endfor %}
+            </select>
+        </div>
+        <div class="mb-3">
+            <label class="form-label" for="announcement-title">Title</label>
+            <input class="form-control" id="announcement-title" name="title" maxlength="160" required>
+        </div>
+        <div class="mb-3">
+            <label class="form-label" for="announcement-body">Message</label>
+            <textarea class="form-control" id="announcement-body" name="body" rows="4" maxlength="5000" required></textarea>
+        </div>
+        <div class="row g-3 mb-3">
+            <div class="col-md-8">
+                <label class="form-label" for="target_branch">Branch <span class="text-muted">(optional; blank means all branches)</span></label>
+                <input class="form-control" id="target_branch" name="target_branch"
+                       maxlength="100" placeholder="e.g. Computer Science">
+            </div>
+            <div class="col-md-4">
+                <label class="form-label" for="target_semester">Semester <span class="text-muted">(optional)</span></label>
+                <select class="form-select" id="target_semester" name="target_semester">
+                    <option value="">All semesters</option>
+                    {% for semester in range(1, 9) %}
+                    <option value="{{ semester }}">{{ semester }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+        <button class="btn btn-primary" type="submit" {% if not assigned_subjects %}disabled{% endif %}>Publish announcement</button>
+    </form>
+</section>
+
+<section aria-labelledby="your-announcements-title">
+    <h2 class="h4 mb-3" id="your-announcements-title">Your announcements</h2>
+    {% for announcement in announcements %}
+    <article class="card p-3 p-md-4 mb-3">
+        <div class="d-flex flex-wrap justify-content-between gap-3">
+            <div>
+                <span class="quiz-topic-badge">{{ announcement.subject }}</span>
+                <h3 class="h5 mt-2 mb-1">{{ announcement.title }}</h3>
+                <p class="text-muted small">{{ announcement.created_at.strftime('%Y-%m-%d %H:%M') }}</p>
+                <p class="small text-muted mb-2">
+                    {% if announcement.target_branch %}
+                    For {{ announcement.target_branch }}{% if announcement.target_semester %}, semester {{ announcement.target_semester }}{% else %}, all semesters{% endif %}
+                    {% else %}
+                    Available to all students
+                    {% endif %}
+                </p>
+                <p class="mb-0">{{ announcement.body }}</p>
+            </div>
+            <form method="post" action="{{ url_for('delete_teacher_announcement', announcement_id=announcement.id) }}"
+                  data-confirm="Remove this announcement? Students will no longer see it.">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <button class="btn btn-outline-danger btn-sm" type="submit">Delete</button>
+            </form>
+        </div>
+    </article>
+    {% else %}<p class="text-muted">No announcements yet.</p>{% endfor %}
+</section>
+{% endblock %}

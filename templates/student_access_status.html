@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-12 col-lg-8 col-xl-7">
+        <section class="card p-4 p-md-5" aria-labelledby="access-status-title">
+            {% if approval_status == 'rejected' %}
+            <span class="text-danger fw-semibold text-uppercase small">Access not approved</span>
+            <h1 class="h2 mt-2 mb-3" id="access-status-title">Please update your details</h1>
+            <p class="text-secondary">
+                An admin could not verify your details. Check that your name, USN, branch, and
+                semester are correct, then submit them again for review.
+            </p>
+            <a class="btn btn-primary" href="{{ url_for('student_profile') }}">Review my details</a>
+            {% else %}
+            <span class="text-primary fw-semibold text-uppercase small">Request submitted</span>
+            <h1 class="h2 mt-2 mb-3" id="access-status-title">Please wait for admin approval</h1>
+            <p class="text-secondary mb-4">
+                Your email is verified and your details have been sent to an admin for review.
+                You can use student features after an admin approves your account.
+            </p>
+            <a class="btn btn-outline-primary" href="{{ url_for('student_profile') }}">Review my details</a>
+            {% endif %}
+        </section>
+    </div>
+</div>
+{% endblock %}

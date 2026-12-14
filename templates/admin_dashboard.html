@@ -1,0 +1,350 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="admin-dashboard">
+    <header class="admin-hero mb-4">
+        <div class="admin-hero-copy">
+            <span class="admin-eyebrow">DOUBTTREND / ADMINISTRATION</span>
+            <h1 id="admin-title">Your command center</h1>
+            <p>Keep accounts, access and learning activity moving smoothly.</p>
+        </div>
+        <div class="admin-hero-actions">
+            <a class="admin-button admin-button-glass" href="{{ url_for('student_approvals') }}">
+                <span class="admin-button-count">{{ pending_students }}</span>
+                Student requests
+            </a>
+            <a class="admin-button admin-button-light" href="#teacher-management">
+                Invite a teacher <span aria-hidden="true">→</span>
+            </a>
+        </div>
+        <div class="admin-hero-orb admin-hero-orb-one" aria-hidden="true"></div>
+        <div class="admin-hero-orb admin-hero-orb-two" aria-hidden="true"></div>
+    </header>
+
+    <section class="admin-metrics mb-4" aria-label="Platform overview">
+        <article class="admin-metric-card">
+            <div class="admin-metric-icon admin-icon-violet" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M20 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            </div>
+            <div><p>Total accounts</p><strong>{{ total_users }}</strong><span>Across all roles</span></div>
+        </article>
+        <article class="admin-metric-card">
+            <div class="admin-metric-icon admin-icon-blue" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/></svg>
+            </div>
+            <div><p>Students</p><strong>{{ total_students }}</strong><span>Registered learners</span></div>
+        </article>
+        <article class="admin-metric-card">
+            <div class="admin-metric-icon admin-icon-green" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M12 3 2 8l10 5 10-5-10-5Z"/><path d="m2 12 10 5 10-5M2 16l10 5 10-5"/></svg>
+            </div>
+            <div><p>Teachers</p><strong>{{ total_teachers }}</strong><span>{{ teacher_invitations|length }} invitations pending</span></div>
+        </article>
+        <article class="admin-metric-card">
+            <div class="admin-metric-icon admin-icon-amber" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M12 3 4 7v5c0 5 3.4 8 8 9 4.6-1 8-4 8-9V7l-8-4Z"/><path d="m9 12 2 2 4-4"/></svg>
+            </div>
+            <div><p>Administrators</p><strong>{{ total_admins }}<small> / 3</small></strong><span>Admin accounts in use</span></div>
+        </article>
+    </section>
+
+    <section class="admin-activity-grid mb-4" aria-label="Learning activity">
+        <a class="admin-activity-card admin-activity-pending" href="{{ url_for('student_approvals') }}">
+            <span class="admin-activity-label">Needs your attention</span>
+            <strong>{{ pending_students }}</strong>
+            <span class="admin-activity-title">Student requests <span aria-hidden="true">↗</span></span>
+            <span class="admin-activity-note">Review account access</span>
+        </a>
+        <article class="admin-activity-card">
+            <span class="admin-activity-label">Learning activity</span>
+            <strong>{{ total_doubts }}</strong>
+            <span class="admin-activity-title">Doubt submissions</span>
+            <span class="admin-activity-note">Student questions analyzed</span>
+        </article>
+        <article class="admin-activity-card">
+            <span class="admin-activity-label">Learning resources</span>
+            <strong>{{ total_quizzes }}</strong>
+            <span class="admin-activity-title">Published quizzes</span>
+            <span class="admin-activity-note">Created by your teachers</span>
+        </article>
+        <article class="admin-activity-card">
+            <span class="admin-activity-label">Learning resources</span>
+            <strong>{{ total_notes }}</strong>
+            <span class="admin-activity-title">Teacher notes</span>
+            <span class="admin-activity-note">Shared class material</span>
+        </article>
+    </section>
+
+    <section class="admin-panel mb-4" id="teacher-management" aria-labelledby="teacher-management-title">
+        <div class="admin-section-heading">
+            <div>
+                <span class="admin-section-kicker">PEOPLE &amp; ACCESS</span>
+                <h2 id="teacher-management-title">Teacher management</h2>
+                <p>Invite teachers, keep track of setup links and manage account access.</p>
+            </div>
+            <span class="admin-count-pill">{{ teachers|length }} teacher{{ '' if teachers|length == 1 else 's' }}</span>
+        </div>
+
+        <div class="admin-invite-layout">
+            <form class="admin-invite-form" method="post" action="{{ url_for('invite_teacher') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <div class="admin-invite-heading">
+                    <span class="admin-invite-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+                    </span>
+                    <div><h3>Send an invitation</h3><p>They’ll choose their own username and password.</p></div>
+                </div>
+                <div class="admin-invite-fields">
+                    <div>
+                        <label for="teacher-full-name">Teacher name</label>
+                        <input class="form-control" id="teacher-full-name" name="full_name"
+                               maxlength="120" placeholder="e.g. Alex Morgan" required>
+                    </div>
+                    <div>
+                        <label for="teacher-email">Work email</label>
+                        <input class="form-control" id="teacher-email" name="email" type="email"
+                               maxlength="254" placeholder="alex@school.edu" required>
+                    </div>
+                </div>
+                <button class="btn admin-submit-button" type="submit">
+                    Send invitation <span aria-hidden="true">→</span>
+                </button>
+            </form>
+
+            <aside class="admin-invite-steps" aria-label="Invitation steps">
+                <span class="admin-section-kicker">HOW IT WORKS</span>
+                <ol>
+                    <li><span>1</span><div><strong>You invite</strong><small>We email a secure setup link.</small></div></li>
+                    <li><span>2</span><div><strong>They set up</strong><small>They choose a username and password.</small></div></li>
+                    <li><span>3</span><div><strong>They get started</strong><small>They can sign in as soon as setup is done.</small></div></li>
+                </ol>
+            </aside>
+        </div>
+
+        <div class="admin-subsection">
+            <div class="admin-subsection-heading">
+                <div><h3>Pending invitations</h3><p>Setup links expire after 48 hours.</p></div>
+                <span class="admin-count-pill admin-count-soft">{{ teacher_invitations|length }} pending</span>
+            </div>
+            {% if teacher_invitations %}
+            <div class="admin-table-scroll">
+                <table class="table admin-table align-middle mb-0">
+                    <thead><tr><th scope="col">Teacher</th><th scope="col">Email</th><th scope="col">Link status</th><th scope="col">Action</th></tr></thead>
+                    <tbody>
+                        {% for invitation in teacher_invitations %}
+                        <tr>
+                            <td><span class="admin-person-name">{{ invitation.full_name }}</span></td>
+                            <td>{{ invitation.email }}</td>
+                            <td>
+                                {% if invitation.expires_at and invitation.expires_at > now %}
+                                <span class="admin-status admin-status-pending">Pending</span>
+                                <span class="admin-expiry">Expires {{ invitation.expires_at.strftime('%b %d, %H:%M') }}</span>
+                                {% else %}
+                                <span class="admin-status admin-status-expired">Expired</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <form method="post" action="{{ url_for('resend_teacher_invitation', invitation_id=invitation.id) }}">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                    <button class="btn admin-small-button" type="submit">Resend link</button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="admin-empty-state">
+                <span aria-hidden="true">✦</span>
+                <strong>No pending invitations</strong>
+                <p>When you invite a teacher, their setup status will appear here.</p>
+            </div>
+            {% endif %}
+        </div>
+
+        <div class="admin-subsection" data-admin-filter>
+            <div class="admin-subsection-heading">
+                <div><h3>Teacher accounts</h3><p>Deactivate access when an account should no longer sign in.</p></div>
+            </div>
+            {% if teachers %}
+            <div class="admin-table-tools">
+                <label class="admin-search">
+                    <span class="visually-hidden">Search teacher accounts</span>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+                    <input type="search" data-filter-search placeholder="Search teachers..." autocomplete="off">
+                </label>
+                <label class="visually-hidden" for="teacher-status-filter">Filter by teacher status</label>
+                <select class="form-select admin-filter-select" id="teacher-status-filter" data-filter-status>
+                    <option value="all">All statuses</option>
+                    <option value="active">Active</option>
+                    <option value="deactivated">Deactivated</option>
+                </select>
+                <span class="admin-result-count" data-result-count aria-live="polite">{{ teachers|length }} teachers</span>
+            </div>
+            <div class="admin-table-scroll" data-filter-container>
+                <table class="table admin-table align-middle mb-0">
+                    <thead><tr><th scope="col">Teacher</th><th scope="col">Email</th><th scope="col">Status</th><th scope="col">Manage</th></tr></thead>
+                    <tbody>
+                        {% for teacher in teachers %}
+                        <tr data-filter-row
+                            data-search="{{ teacher.username }} {{ teacher.full_name or '' }} {{ teacher.email or '' }}"
+                            data-status="{{ 'active' if teacher.is_active else 'deactivated' }}">
+                            <td>
+                                <div class="admin-person">
+                                    <span class="admin-avatar">{{ (teacher.full_name or teacher.username)[:1]|upper }}</span>
+                                    <span><strong>{{ teacher.full_name or teacher.username }}</strong><small>@{{ teacher.username }}</small></span>
+                                </div>
+                            </td>
+                            <td>{{ teacher.email or '—' }}</td>
+                            <td>
+                                {% if teacher.is_active %}
+                                <span class="admin-status admin-status-active">Active</span>
+                                {% else %}
+                                <span class="admin-status admin-status-disabled">Deactivated</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if teacher.is_active %}
+                                <form method="post" action="{{ url_for('review_teacher_access', teacher_id=teacher.id, action='deactivate') }}"
+                                      data-confirm="Deactivate {{ teacher.full_name or teacher.username }}? They will be signed out on their next request.">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                    <button class="btn admin-small-button admin-danger-button" type="submit">Deactivate</button>
+                                </form>
+                                {% else %}
+                                <form method="post" action="{{ url_for('review_teacher_access', teacher_id=teacher.id, action='reactivate') }}">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                    <button class="btn admin-small-button" type="submit">Reactivate</button>
+                                </form>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                <p class="admin-filter-empty" data-filter-empty hidden>No teachers match those filters.</p>
+            </div>
+            {% else %}
+            <div class="admin-empty-state">
+                <span aria-hidden="true">◌</span>
+                <strong>No teacher accounts yet</strong>
+                <p>Send an invitation above to get started.</p>
+            </div>
+            {% endif %}
+        </div>
+    </section>
+
+    <section class="admin-panel mb-4" aria-labelledby="subject-access-title">
+        <div class="admin-section-heading">
+            <div>
+                <span class="admin-section-kicker">TEACHING SCOPE</span>
+                <h2 id="subject-access-title">Subject access</h2>
+                <p>Choose which subjects each teacher can monitor and manage.</p>
+            </div>
+        </div>
+        {% if teachers %}
+        <div class="admin-subject-list">
+            {% for teacher in teachers %}
+            <form class="admin-subject-row" method="post"
+                  action="{{ url_for('update_teacher_subjects', teacher_id=teacher.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <div class="admin-subject-person">
+                    <span class="admin-avatar admin-avatar-small">{{ (teacher.full_name or teacher.username)[:1]|upper }}</span>
+                    <span><strong>{{ teacher.full_name or teacher.username }}</strong><small>@{{ teacher.username }}</small></span>
+                </div>
+                <div class="admin-subject-options">
+                    {% for subject in available_subjects %}
+                    <label class="admin-subject-option">
+                        <input type="checkbox" name="subjects" value="{{ subject }}"
+                               {% if subject in teacher_subject_map[teacher.id] %}checked{% endif %}>
+                        <span>{{ subject }}</span>
+                    </label>
+                    {% endfor %}
+                </div>
+                <button class="btn admin-small-button" type="submit">Save access</button>
+            </form>
+            {% endfor %}
+        </div>
+        {% else %}
+        <p class="admin-note mb-0">Subject assignments will be available after a teacher completes account setup.</p>
+        {% endif %}
+    </section>
+
+    <section class="admin-panel" aria-labelledby="accounts-title" data-admin-filter>
+        <div class="admin-section-heading">
+            <div>
+                <span class="admin-section-kicker">ACCOUNT DIRECTORY</span>
+                <h2 id="accounts-title">Recently created accounts</h2>
+                <p>The latest 10 student, teacher and admin accounts.</p>
+            </div>
+        </div>
+        <div class="admin-table-tools">
+            <label class="admin-search">
+                <span class="visually-hidden">Search recent accounts</span>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+                <input type="search" data-filter-search placeholder="Search recent accounts..." autocomplete="off">
+            </label>
+            <span class="admin-result-count" data-result-count aria-live="polite">{{ users|length }} accounts</span>
+        </div>
+        <div class="admin-table-scroll" data-filter-container>
+            <table class="table admin-table align-middle mb-0">
+                <thead><tr><th scope="col">Account</th><th scope="col">Email</th><th scope="col">Role</th><th scope="col">Student access</th></tr></thead>
+                <tbody>
+                    {% for account in users %}
+                    <tr data-filter-row data-search="{{ account.username }} {{ account.full_name or '' }} {{ account.email or '' }} {{ 'Admin' if account.is_admin else ('Teacher' if account.is_teacher else 'Student') }}">
+                        <td>
+                            <div class="admin-person">
+                                <span class="admin-avatar admin-avatar-neutral">{{ (account.full_name or account.username)[:1]|upper }}</span>
+                                <span><strong>{{ account.full_name or account.username }}</strong><small>@{{ account.username }}</small></span>
+                            </div>
+                        </td>
+                        <td>{{ account.email or '—' }}</td>
+                        <td><span class="admin-role-pill {{ 'admin-role-admin' if account.is_admin else ('admin-role-teacher' if account.is_teacher else 'admin-role-student') }}">{{ 'Admin' if account.is_admin else ('Teacher' if account.is_teacher else 'Student') }}</span></td>
+                        <td>
+                            {% if account.is_admin or account.is_teacher %}Not applicable
+                            {% else %}<span class="admin-student-status admin-student-{{ account.approval_status }}">{{ account.approval_status|capitalize }}</span>{% endif %}
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr><td class="admin-table-empty" colspan="4">No accounts have been created yet.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            <p class="admin-filter-empty" data-filter-empty hidden>No accounts match your search.</p>
+        </div>
+    </section>
+
+    <section class="admin-panel mt-4" aria-labelledby="admin-history-title">
+        <div class="admin-section-heading">
+            <div>
+                <span class="admin-section-kicker">AUDIT HISTORY</span>
+                <h2 id="admin-history-title">Recent admin activity</h2>
+                <p>Recent account-access and teacher-management actions.</p>
+            </div>
+        </div>
+        {% if recent_admin_activity %}
+        <div class="admin-table-scroll">
+            <table class="table admin-table align-middle mb-0">
+                <thead>
+                    <tr><th scope="col">When</th><th scope="col">Administrator</th><th scope="col">Action</th><th scope="col">Details</th></tr>
+                </thead>
+                <tbody>
+                    {% for event in recent_admin_activity %}
+                    <tr>
+                        <td>{{ event.created_at.strftime('%b %d, %Y %H:%M') }}</td>
+                        <td>{{ event.actor_username }}</td>
+                        <td>{{ event.action|replace('_', ' ')|title }}</td>
+                        <td>{{ event.details }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="admin-empty-state">
+            <strong>No admin activity recorded yet</strong>
+            <p>Future student approval and teacher-management actions will appear here.</p>
+        </div>
+        {% endif %}
+    </section>
+</div>
+{% endblock %}

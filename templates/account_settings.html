@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-12 col-xl-9">
+        <header class="mb-4">
+            <span class="text-primary fw-semibold text-uppercase small">Account settings</span>
+            <h1 class="h2 mt-2 mb-2">Your account</h1>
+            <p class="text-secondary mb-0">Manage your profile, sign-in security, and preferences.</p>
+        </header>
+
+        <section class="card p-4 p-md-5 mb-4" aria-labelledby="preferences-title">
+            <h2 class="h4 mb-1" id="preferences-title">Profile and preferences</h2>
+            <p class="text-secondary">These details are shown in your account menu.</p>
+            <form method="post">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <input type="hidden" name="action" value="save_preferences">
+
+                <div class="mb-3">
+                    <label class="form-label" for="username">Username</label>
+                    <input class="form-control" id="username" value="{{ current_user.username }}" readonly>
+                </div>
+                {% if not current_user.is_admin and not current_user.is_teacher %}
+                <p class="form-text mb-3">
+                    <a href="{{ url_for('student_profile') }}">Edit your student profile details</a>
+                </p>
+                {% else %}
+                <div class="mb-3">
+                    <label class="form-label" for="full_name">Full name</label>
+                    <input class="form-control" id="full_name" name="full_name" type="text"
+                           maxlength="120" value="{{ current_user.full_name or '' }}" required>
+                </div>
+                {% endif %}
+
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label" for="theme_preference">Appearance</label>
+                        <select class="form-select" id="theme_preference" name="theme_preference">
+                            <option value="light" {% if current_user.theme_preference != 'dark' %}selected{% endif %}>Light</option>
+                            <option value="dark" {% if current_user.theme_preference == 'dark' %}selected{% endif %}>Dark</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6 d-flex align-items-end">
+                        <div class="form-check mb-2">
+                            <input class="form-check-input" id="email_notifications"
+                                   name="email_notifications" type="checkbox"
+                                   {% if current_user.email_notifications %}checked{% endif %}>
+                            <label class="form-check-label" for="email_notifications">
+                                Email me new teacher announcements
+                            </label>
+                        </div>
+                    </div>
+                </div>
+                <button class="btn btn-primary mt-3" type="submit">Save preferences</button>
+            </form>
+        </section>
+
+        <section class="card p-4 p-md-5 mb-4" aria-labelledby="email-settings-title">
+            <h2 class="h4 mb-1" id="email-settings-title">Email address</h2>
+            <p class="text-secondary">We’ll verify a new address before using it for your account.</p>
+            <p class="mb-3">
+                Current: <strong>{{ current_user.email or 'No email address on file' }}</strong>
+                {% if current_user.email_verified_at %}
+                <span class="badge text-bg-success ms-1">Verified</span>
+                {% elif current_user.email %}
+                <span class="badge text-bg-warning ms-1">Not verified</span>
+                {% endif %}
+            </p>
+
+            <form method="post" class="row g-3 align-items-end">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <input type="hidden" name="action" value="request_email_change">
+                <div class="col-12 col-md-5">
+                    <label class="form-label" for="new_email">New email address</label>
+                    <input class="form-control" id="new_email" name="email" type="email"
+                           maxlength="254" autocomplete="email" required>
+                </div>
+                <div class="col-12 col-md-4">
+                    <label class="form-label" for="email_current_password">Current password</label>
+                    <input class="form-control" id="email_current_password" name="email_current_password"
+                           type="password" autocomplete="current-password" required>
+                </div>
+                <div class="col-12 col-md-3">
+                    <button class="btn btn-outline-primary w-100" type="submit">Send verification code</button>
+                </div>
+            </form>
+
+            {% if current_user.pending_email %}
+            <form method="post" class="row g-3 align-items-end mt-2">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <input type="hidden" name="action" value="confirm_email_change">
+                <div class="col-12 col-md-6">
+                    <label class="form-label" for="email_change_otp">
+                        Verification code sent to {{ current_user.pending_email }}
+                    </label>
+                    <input class="form-control" id="email_change_otp" name="otp" type="text"
+                           inputmode="numeric" pattern="[0-9]{6}" minlength="6" maxlength="6"
+                           autocomplete="one-time-code" required>
+                </div>
+                <div class="col-12 col-md-3">
+                    <button class="btn btn-primary w-100" type="submit">Verify new email</button>
+                </div>
+                <p class="form-text mb-0">This code expires in 10 minutes and can be tried up to five times.</p>
+            </form>
+            {% endif %}
+        </section>
+
+        <section class="card p-4 p-md-5" aria-labelledby="password-settings-title">
+            <h2 class="h4 mb-1" id="password-settings-title">Change password</h2>
+            <p class="text-secondary">Use at least 12 characters. Changing your password signs out other sessions.</p>
+            <form method="post" class="row g-3">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <input type="hidden" name="action" value="change_password">
+                <div class="col-12">
+                    <label class="form-label" for="current_password">Current password</label>
+                    <input class="form-control" id="current_password" name="current_password"
+                           type="password" autocomplete="current-password" required>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="new_password">New password</label>
+                    <input class="form-control" id="new_password" name="new_password"
+                           type="password" minlength="12" autocomplete="new-password" required>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="confirm_password">Confirm new password</label>
+                    <input class="form-control" id="confirm_password" name="confirm_password"
+                           type="password" minlength="12" autocomplete="new-password" required>
+                </div>
+                <div class="col-12">
+                    <button class="btn btn-primary" type="submit">Update password</button>
+                </div>
+            </form>
+        </section>
+    </div>
+</div>
+{% endblock %}

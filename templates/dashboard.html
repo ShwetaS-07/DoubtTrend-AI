@@ -1,0 +1,198 @@
+{% extends 'base.html' %}
+{% block content %}
+<h2 class="mb-2">Teacher Analytics Dashboard</h2>
+<p class="text-muted mb-4">Subject access: {{ assigned_subjects|join(', ') if assigned_subjects else 'No subjects assigned' }}. Doubt totals below include only your assigned subjects.</p>
+
+{% if not assigned_subjects %}
+<div class="alert alert-warning">Ask an admin to assign your teaching subjects. No doubt or learning data is available until then.</div>
+{% endif %}
+
+<section class="card p-3 p-md-4 mb-4" aria-labelledby="recent-doubts-title">
+    <h3 class="h5 mb-1" id="recent-doubts-title">Recent student doubts in your subjects</h3>
+    <p class="small text-muted">Latest activity across your assigned subjects. Student names are not shown.</p>
+    {% if recent_doubts %}
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead><tr><th scope="col">Subject</th><th scope="col">Topic</th><th scope="col">Student question</th><th scope="col">Submitted</th></tr></thead>
+            <tbody>{% for doubt in recent_doubts %}
+                <tr><td>{{ doubt.predicted_subject }}</td><td>{{ doubt.predicted_topic }}</td><td>{{ doubt.raw_text }}</td><td>{{ doubt.created_at.strftime('%Y-%m-%d %H:%M') }}</td></tr>
+            {% endfor %}</tbody>
+        </table>
+    </div>
+    {% else %}<p class="text-muted mb-0">No student doubts have been submitted in your assigned subjects yet.</p>{% endif %}
+</section>
+
+{% if alerts %}
+<div class="row mb-3">
+    <div class="col-12">
+        {% for alert in alerts %}
+        <div class="alert alert-warning alert-dismissible fade show" role="alert">
+            <strong>⚠️ Trend Alert:</strong> {{ alert }}
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+
+{% if trend_alerts %}
+<section class="card p-3 p-md-4 mb-4" aria-labelledby="trend-alert-title">
+    <h3 class="h5 mb-3" id="trend-alert-title">Early learning signals</h3>
+    <p class="small text-muted">
+        Signals compare the latest 7 days with the 7 days before that. They use aggregate counts only.
+    </p>
+    <ul class="mb-0">
+        {% for alert in trend_alerts %}
+        <li class="mb-2">
+            <strong>{{ alert.topic }}:</strong>
+            {% if alert.message %}
+            {{ alert.message }}
+            {% else %}
+            {{ alert.recent_count }} different students asked in the latest 7 days,
+            up from {{ alert.previous_count }} in the previous 7 days.
+            {% endif %}
+        </li>
+        {% endfor %}
+    </ul>
+</section>
+{% endif %}
+
+<div class="row mb-4">
+    <div class="col-md-4">
+        <div class="card dashboard-stat-card text-white bg-dark p-3 text-center">
+            <h5>Total Doubt Submissions</h5>
+            <h2 class="display-4 fw-bold">{{ total_count }}</h2>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card dashboard-stat-card text-white bg-primary p-3 text-center">
+            <h5>Students Asking for Help</h5>
+            <h2 class="display-4 fw-bold">{{ total_students }}</h2>
+        </div>
+    </div>
+</div>
+
+{% if unattributed_count %}
+<div class="alert alert-info" role="note">
+    {{ unattributed_count }} older or unlinked doubt submission{{ '' if unattributed_count == 1 else 's' }} cannot be included in student counts. Only doubts submitted after anonymous student counting was enabled are counted by student.
+</div>
+{% endif %}
+
+<div class="row">
+    <div class="col-md-6 mb-4">
+        <div class="card dashboard-chart-card p-3 shadow-sm">
+            <h5 class="text-center">Students Asking by Subject</h5>
+            <div class="chart-container">
+                <canvas id="subjectChart"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6 mb-4">
+        <div class="card dashboard-chart-card p-3 shadow-sm">
+            <h5 class="text-center">Students Asking by Topic</h5>
+            <div class="chart-container">
+                <canvas id="topicChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<section class="card p-3 p-md-4 mb-4">
+    <h3 class="h5 mb-3">Topics students are asking about</h3>
+    {% if topic_summary %}
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead>
+                <tr>
+                    <th scope="col">Topic</th>
+                    <th scope="col">Different students</th>
+                    <th scope="col">Doubt submissions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in topic_summary %}
+                <tr>
+                    <th scope="row">{{ row.topic }}</th>
+                    <td>{{ row.student_count }}</td>
+                    <td>{{ row.submission_count }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p class="text-muted mb-0">Student counts will appear after students submit doubts.</p>
+    {% endif %}
+</section>
+
+<section class="card p-3 p-md-4 mb-4" aria-labelledby="learning-support-title">
+    <h3 class="h5 mb-2" id="learning-support-title">Chatbot learning feedback</h3>
+    <p class="small text-muted">
+        Anonymous topic totals from the last 30 days; no student names or doubt text are shown.
+    </p>
+    {% if learning_support %}
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead>
+                <tr>
+                    <th scope="col">Topic</th>
+                    <th scope="col">Feedback responses</th>
+                    <th scope="col">Helped</th>
+                    <th scope="col">Still need help</th>
+                    <th scope="col">Practice missed</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in learning_support %}
+                <tr>
+                    <th scope="row">{{ row.topic }}</th>
+                    <td>{{ row.responses }}</td>
+                    <td>{{ row.helped }}</td>
+                    <td>{{ row.not_helped }}</td>
+                    <td>{{ row.incorrect_practice }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p class="text-muted mb-0">Feedback will appear after students rate chatbot explanations.</p>
+    {% endif %}
+</section>
+
+<script>
+    const subLabels = Object.keys({{ subject_data|tojson }});
+    const subValues = Object.values({{ subject_data|tojson }});
+    const topLabels = Object.keys({{ topic_data|tojson }});
+    const topValues = Object.values({{ topic_data|tojson }});
+
+    new Chart(document.getElementById('subjectChart'), {
+        type: 'pie',
+        options: { responsive: true, maintainAspectRatio: false },
+        data: {
+            labels: subLabels,
+            datasets: [{
+                label: 'Different students',
+                data: subValues,
+                backgroundColor: ['#0d6efd', '#6c757d', '#198754']
+            }]
+        }
+    });
+
+    new Chart(document.getElementById('topicChart'), {
+        type: 'bar',
+        data: {
+            labels: topLabels,
+            datasets: [{
+                label: 'Different students',
+                data: topValues,
+                backgroundColor: '#0d6efd'
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: { y: { beginAtZero: true } }
+        }
+    });
+</script>
+{% endblock %}
