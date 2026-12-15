@@ -4,7 +4,7 @@
 
 1. Use `.env.example` as a variable checklist and set the values in your shell or hosting service configuration. The application does not automatically load `.env` files; do not commit credentials.
 2. Generate a persistent key with `python -c "import secrets; print(secrets.token_hex(32))"` and set it as `FLASK_SECRET_KEY`.
-3. Configure `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM`, and the optional SMTP login values. Email verification, password recovery, email changes, and announcement notifications require working SMTP.
+3. Configure `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM`, and the optional SMTP login values. Password recovery and teacher invitations require working SMTP. Teacher announcements are in-app only.
 4. Set `PUBLIC_BASE_URL` to the URL users will access. Password reset and teacher invitation links use this configured origin.
 5. Install the project dependencies and start with Waitress:
 

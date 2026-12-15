@@ -12,7 +12,9 @@
                 <span class="admin-button-count">{{ pending_students }}</span>
                 Student requests
             </a>
-            <a class="admin-button admin-button-light" href="#teacher-management">
+            <a class="admin-button admin-button-light" href="#teacher-management"
+               data-admin-panel-open="teacher-management"
+               data-admin-focus="#teacher-full-name">
                 Invite a teacher <span aria-hidden="true">→</span>
             </a>
         </div>
@@ -20,6 +22,41 @@
         <div class="admin-hero-orb admin-hero-orb-two" aria-hidden="true"></div>
     </header>
 
+    <div class="admin-dashboard-workspace">
+        <nav class="admin-dashboard-sidebar" role="tablist"
+             aria-label="Admin dashboard sections" aria-orientation="vertical"
+             data-admin-panel-tablist>
+            <button class="admin-dashboard-tab" id="admin-tab-overview" type="button"
+                    role="tab" aria-selected="true" aria-controls="admin-panel-overview"
+                    tabindex="0" data-admin-panel-target="overview">
+                Overview
+            </button>
+            <button class="admin-dashboard-tab" id="admin-tab-teacher-management" type="button"
+                    role="tab" aria-selected="false" aria-controls="teacher-management"
+                    tabindex="-1" data-admin-panel-target="teacher-management">
+                Teacher management
+            </button>
+            <button class="admin-dashboard-tab" id="admin-tab-subject-access" type="button"
+                    role="tab" aria-selected="false" aria-controls="subject-access"
+                    tabindex="-1" data-admin-panel-target="subject-access">
+                Subject access
+            </button>
+            <button class="admin-dashboard-tab" id="admin-tab-recent-accounts" type="button"
+                    role="tab" aria-selected="false" aria-controls="recent-accounts"
+                    tabindex="-1" data-admin-panel-target="recent-accounts">
+                Recently created accounts
+            </button>
+            <button class="admin-dashboard-tab" id="admin-tab-admin-activity" type="button"
+                    role="tab" aria-selected="false" aria-controls="admin-activity"
+                    tabindex="-1" data-admin-panel-target="admin-activity">
+                Recent admin activity
+            </button>
+        </nav>
+
+        <div class="admin-dashboard-panels">
+            <div class="admin-dashboard-panel" id="admin-panel-overview"
+                 role="tabpanel" aria-labelledby="admin-tab-overview" tabindex="0"
+                 data-admin-panel="overview">
     <section class="admin-metrics mb-4" aria-label="Platform overview">
         <article class="admin-metric-card">
             <div class="admin-metric-icon admin-icon-violet" aria-hidden="true">
@@ -73,8 +110,11 @@
             <span class="admin-activity-note">Shared class material</span>
         </article>
     </section>
+            </div>
 
-    <section class="admin-panel mb-4" id="teacher-management" aria-labelledby="teacher-management-title">
+    <section class="admin-panel mb-4" id="teacher-management"
+             aria-labelledby="teacher-management-title" role="tabpanel"
+             tabindex="0" data-admin-panel="teacher-management">
         <div class="admin-section-heading">
             <div>
                 <span class="admin-section-kicker">PEOPLE &amp; ACCESS</span>
@@ -233,7 +273,9 @@
         </div>
     </section>
 
-    <section class="admin-panel mb-4" aria-labelledby="subject-access-title">
+    <section class="admin-panel mb-4" id="subject-access"
+             aria-labelledby="subject-access-title" role="tabpanel"
+             tabindex="0" data-admin-panel="subject-access">
         <div class="admin-section-heading">
             <div>
                 <span class="admin-section-kicker">TEACHING SCOPE</span>
@@ -269,7 +311,9 @@
         {% endif %}
     </section>
 
-    <section class="admin-panel" aria-labelledby="accounts-title" data-admin-filter>
+    <section class="admin-panel" id="recent-accounts"
+             aria-labelledby="accounts-title" role="tabpanel"
+             tabindex="0" data-admin-panel="recent-accounts" data-admin-filter>
         <div class="admin-section-heading">
             <div>
                 <span class="admin-section-kicker">ACCOUNT DIRECTORY</span>
@@ -313,7 +357,9 @@
         </div>
     </section>
 
-    <section class="admin-panel mt-4" aria-labelledby="admin-history-title">
+    <section class="admin-panel mt-4" id="admin-activity"
+             aria-labelledby="admin-history-title" role="tabpanel"
+             tabindex="0" data-admin-panel="admin-activity">
         <div class="admin-section-heading">
             <div>
                 <span class="admin-section-kicker">AUDIT HISTORY</span>
@@ -346,5 +392,7 @@
         </div>
         {% endif %}
     </section>
+        </div>
+    </div>
 </div>
 {% endblock %}

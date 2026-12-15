@@ -8,7 +8,7 @@ from werkzeug.security import check_password_hash, generate_password_hash
 import app as app_module
 from app import app, db
 import create_admin
-from database import TeacherInvitation, User
+from database import TeacherAnnouncement, TeacherInvitation, TeacherSubject, User
 
 
 class TeacherAccessTestCase(unittest.TestCase):
@@ -81,20 +81,58 @@ class TeacherAccessTestCase(unittest.TestCase):
     def test_public_registration_cannot_create_privileged_accounts(self):
         client = app.test_client()
         token = self.csrf_token(client, '/register')
-        with patch.object(app_module, 'send_email_verification'):
-            client.post('/register', data={
-                'csrf_token': token,
-                'username': 'self-appointed-teacher',
-                'email': 'newteacher@example.com',
-                'password': 'student-password',
-                'confirm_password': 'student-password',
-                'teacher_password': 'legacy-teacher-secret',
-                'admin_password': 'legacy-admin-secret',
-            })
+        client.post('/register', data={
+            'csrf_token': token,
+            'username': 'self-appointed-teacher',
+            'email': 'newteacher@example.com',
+            'password': 'student-password',
+            'confirm_password': 'student-password',
+            'teacher_password': 'legacy-teacher-secret',
+            'admin_password': 'legacy-admin-secret',
+        })
 
         account = User.query.filter_by(username='self-appointed-teacher').one()
         self.assertFalse(account.is_teacher)
         self.assertFalse(account.is_admin)
+
+    def test_publishing_announcement_does_not_send_email(self):
+        teacher = User(
+            username='announcement-teacher',
+            full_name='Announcement Teacher',
+            password_hash=generate_password_hash('teacher-password'),
+            is_teacher=True,
+            is_active=True,
+            approval_status='approved',
+        )
+        db.session.add(teacher)
+        db.session.flush()
+        db.session.add(TeacherSubject(teacher_id=teacher.id, subject='DBMS'))
+        db.session.commit()
+
+        teacher_client = app.test_client()
+        with teacher_client.session_transaction() as session:
+            session['user_id'] = teacher.id
+            session['session_version'] = teacher.session_version
+        token = self.csrf_token(teacher_client, '/teacher/announcements')
+
+        with patch.object(
+            app_module.smtplib,
+            'SMTP',
+            side_effect=AssertionError('announcement email must not be sent'),
+        ), patch.object(
+            app_module.smtplib,
+            'SMTP_SSL',
+            side_effect=AssertionError('announcement email must not be sent'),
+        ):
+            response = teacher_client.post('/teacher/announcements', data={
+                'csrf_token': token,
+                'subject': 'DBMS',
+                'title': 'Normalization review',
+                'body': 'Review the normalization material.',
+            })
+
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(TeacherAnnouncement.query.count(), 1)
 
     def test_invitation_activation_and_deactivation_flow(self):
         self.login_admin()
@@ -103,6 +141,15 @@ class TeacherAccessTestCase(unittest.TestCase):
         self.assertIn(b'admin-dashboard.css', dashboard_response.data)
         self.assertIn(b'admin-dashboard.js', dashboard_response.data)
         self.assertIn(b'Your command center', dashboard_response.data)
+        self.assertIn(b'role="tablist"', dashboard_response.data)
+        for panel_id in (
+            'admin-panel-overview',
+            'teacher-management',
+            'subject-access',
+            'recent-accounts',
+            'admin-activity',
+        ):
+            self.assertIn(f'id="{panel_id}"'.encode(), dashboard_response.data)
         login_page = app.test_client().get('/login')
         self.assertNotIn(b'admin-dashboard.css', login_page.data)
         self.assertNotIn(b'admin-dashboard.js', login_page.data)

@@ -1,7 +1,6 @@
 import argparse
 import os
 import secrets
-from datetime import datetime, timezone
 
 if os.environ.get('APP_ENV', '').strip().lower() != 'development':
     raise SystemExit('Demo data can only be created when APP_ENV=development.')
@@ -49,7 +48,6 @@ def main():
             username='demo_teacher',
             full_name='Demo Teacher',
             email='demo.teacher@example.invalid',
-            email_verified_at=app_module_utcnow(),
             password_hash=generate_password_hash(teacher_password),
             is_teacher=True,
             is_active=True,
@@ -62,10 +60,8 @@ def main():
             branch='CSE',
             semester=5,
             email='demo.student@example.invalid',
-            email_verified_at=app_module_utcnow(),
             password_hash=generate_password_hash(student_password),
             is_active=True,
-            email_notifications=False,
             approval_status='approved',
         )
         db.session.add_all([teacher, student])
@@ -150,11 +146,5 @@ def main():
         print('Demo student: demo_student')
         print(f'Demo student password (shown once): {student_password}')
         print('Created a DBMS assignment, quiz, notes, announcement, doubts, and quiz attempt.')
-
-
-def app_module_utcnow():
-    return datetime.now(timezone.utc).replace(tzinfo=None)
-
-
 if __name__ == '__main__':
     main()

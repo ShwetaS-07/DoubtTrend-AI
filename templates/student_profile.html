@@ -7,7 +7,7 @@
                 <span class="text-primary fw-semibold text-uppercase small">Student profile</span>
                 <h1 class="h2 mt-2 mb-2" id="profile-title">Your details</h1>
                 <p class="text-secondary mb-0">
-                    Provide these details so an admin can verify your student account. They are
+                    Provide these details so an admin can review your student account. They are
                     used for access approval and are not shown on the teacher analytics dashboard.
                 </p>
             </div>
@@ -20,34 +20,12 @@
 
                 <div class="mb-3">
                     <label class="form-label fw-semibold" for="email">Email address</label>
-                    {% if profile.email_verified_at and not change_email %}
-                    <div class="input-group">
-                        <input class="form-control" id="email" type="email"
-                               value="{{ profile.email }}" readonly>
-                        <span class="input-group-text text-success fw-semibold">Verified</span>
-                    </div>
-                    {% else %}
                     <input class="form-control" id="email" type="email"
                            value="{{ profile.email }}" readonly>
-                    <div class="form-text">A verification code was sent to this email when you created your account.</div>
-                    {% endif %}
-                </div>
-
-                {% if not profile.email_verified_at and profile.email_verification_token_hash %}
-                <div class="rounded bg-light p-3 mb-3">
-                    <label class="form-label fw-semibold" for="otp">Email verification code</label>
-                    <div class="input-group">
-                        <input class="form-control" id="otp" name="otp" type="text"
-                               inputmode="numeric" pattern="[0-9]{6}" minlength="6" maxlength="6"
-                               autocomplete="one-time-code" placeholder="Enter 6-digit code">
-                        <button class="btn btn-primary" type="submit"
-                                name="action" value="confirm_email" formnovalidate>
-                            Verify code
-                        </button>
+                    <div class="form-text">
+                        You can update this address in account settings. Admin approval is based on your student details.
                     </div>
-                    <div class="form-text">Enter the code you received when you created your account. It expires in 5 minutes.</div>
                 </div>
-                {% endif %}
 
                 <div class="mb-3">
                     <label class="form-label fw-semibold" for="full_name">Full name</label>
@@ -88,7 +66,7 @@
                 </div>
 
                 <button class="btn btn-primary w-100" type="submit"
-                        name="action" value="save_profile">Save and continue</button>
+                        name="action" value="save_profile">Submit for admin approval</button>
             </form>
         </section>
     </div>

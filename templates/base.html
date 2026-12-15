@@ -45,7 +45,15 @@
                 <a class="nav-link text-white" href="{{ url_for('teacher_announcements') }}">Announcements</a>
                 {% else %}
                 {% if student_approved %}
-                <a class="nav-link text-white" href="{{ url_for('announcements') }}">Announcements</a>
+                <a class="nav-link text-white" href="{{ url_for('announcements') }}">
+                    Announcements
+                    {% if unread_announcement_count %}
+                    <span class="badge rounded-pill bg-danger ms-1"
+                          aria-label="{{ unread_announcement_count }} unread announcements">
+                        {{ unread_announcement_count }}
+                    </span>
+                    {% endif %}
+                </a>
                 <a class="nav-link text-white" href="{{ url_for('quizzes') }}">Fun Quizzes</a>
                 {% endif %}
                 {% endif %}

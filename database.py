@@ -30,19 +30,9 @@ class User(db.Model):
     branch = db.Column(db.String(100), nullable=True)
     semester = db.Column(db.Integer, nullable=True)
     email = db.Column(db.String(254), nullable=True)
-    email_verified_at = db.Column(db.DateTime, nullable=True)
-    email_verification_token_hash = db.Column(db.String(64), nullable=True)
-    email_verification_expires_at = db.Column(db.DateTime, nullable=True)
-    email_verification_sent_at = db.Column(db.DateTime, nullable=True)
-    email_verification_attempts = db.Column(db.Integer, nullable=False, default=0)
-    pending_email = db.Column(db.String(254), nullable=True)
-    email_change_token_hash = db.Column(db.String(64), nullable=True)
-    email_change_expires_at = db.Column(db.DateTime, nullable=True)
-    email_change_attempts = db.Column(db.Integer, nullable=False, default=0)
     password_reset_token_hash = db.Column(db.String(64), nullable=True)
     password_reset_expires_at = db.Column(db.DateTime, nullable=True)
     theme_preference = db.Column(db.String(10), nullable=False, default='light')
-    email_notifications = db.Column(db.Boolean, nullable=False, default=True)
     session_version = db.Column(db.Integer, nullable=False, default=0)
     approval_status = db.Column(db.String(20), nullable=False, default='pending')
 
@@ -165,3 +155,17 @@ class TeacherAnnouncement(db.Model):
     target_semester = db.Column(db.Integer, nullable=True)
     created_by = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False, index=True)
     created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False, index=True)
+
+
+class AnnouncementRead(db.Model):
+    student_id = db.Column(
+        db.Integer,
+        db.ForeignKey('user.id', ondelete='CASCADE'),
+        primary_key=True,
+    )
+    announcement_id = db.Column(
+        db.Integer,
+        db.ForeignKey('teacher_announcement.id', ondelete='CASCADE'),
+        primary_key=True,
+    )
+    read_at = db.Column(db.DateTime, nullable=False, default=_utcnow_naive)

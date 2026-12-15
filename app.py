@@ -1,6 +1,5 @@
 import io
 import hashlib
-import hmac
 import os
 import re
 import secrets
@@ -22,6 +21,7 @@ from werkzeug.utils import secure_filename
 
 from database import (
     db,
+    AnnouncementRead,
     AdminActivity,
     AuthRateLimit,
     Doubt,
@@ -135,17 +135,11 @@ def record_auth_attempt(scope, succeeded=False, window_minutes=15):
     db.session.commit()
 
 
-def email_is_verified(user):
-    return bool(user.email and user.email_verified_at)
-
-
-def email_verification_exempt_endpoints():
+def student_access_exempt_endpoints():
     return {
         'account_settings',
         'student_profile',
         'student_access_status',
-        'verify_email',
-        'resend_email_verification',
         'logout',
         'static',
     }
@@ -159,111 +153,6 @@ def teacher_invitation_url(token):
         f'{base_url}/',
         url_for('activate_teacher_invitation', token=token).lstrip('/'),
     )
-
-
-def verify_email_otp(user, otp):
-    if (
-        not user.email_verification_token_hash
-        or not user.email_verification_expires_at
-    ):
-        flash('There is no active verification code. Request a new one.', 'warning')
-        return False
-    if user.email_verification_expires_at < utcnow_naive():
-        user.email_verification_token_hash = None
-        user.email_verification_expires_at = None
-        user.email_verification_attempts = 0
-        db.session.commit()
-        flash('That verification code has expired. Request a new one.', 'warning')
-        return False
-    if user.email_verification_attempts >= 5:
-        user.email_verification_token_hash = None
-        user.email_verification_expires_at = None
-        user.email_verification_attempts = 0
-        db.session.commit()
-        flash('Too many incorrect codes. Request a new verification code.', 'danger')
-        return False
-
-    if re.fullmatch(r'[0-9]{6}', otp) is None:
-        user.email_verification_attempts += 1
-        db.session.commit()
-        flash('Enter the six-digit code sent to your email.', 'danger')
-        return False
-
-    provided_digest = hmac.new(
-        app.config['SECRET_KEY'].encode('utf-8'),
-        f'{user.id}:{otp}'.encode('utf-8'),
-        hashlib.sha256,
-    ).hexdigest()
-    if not hmac.compare_digest(
-        user.email_verification_token_hash,
-        provided_digest,
-    ):
-        user.email_verification_attempts += 1
-        if user.email_verification_attempts >= 5:
-            user.email_verification_token_hash = None
-            user.email_verification_expires_at = None
-            user.email_verification_attempts = 0
-        db.session.commit()
-        if user.email_verification_token_hash is None:
-            flash('Too many incorrect codes. Request a new verification code.', 'danger')
-        else:
-            flash('That code is incorrect. Please try again.', 'danger')
-        return False
-
-    user.email_verified_at = utcnow_naive()
-    user.email_verification_token_hash = None
-    user.email_verification_expires_at = None
-    user.email_verification_attempts = 0
-    db.session.commit()
-    flash('Your email address is verified.', 'success')
-    return True
-
-
-def create_email_verification(user):
-    otp = f'{secrets.randbelow(1_000_000):06d}'
-    now = utcnow_naive()
-    otp_digest = hmac.new(
-        app.config['SECRET_KEY'].encode('utf-8'),
-        f'{user.id}:{otp}'.encode('utf-8'),
-        hashlib.sha256,
-    ).hexdigest()
-    user.email_verification_token_hash = otp_digest
-    user.email_verification_expires_at = now + timedelta(minutes=5)
-    user.email_verification_sent_at = now
-    user.email_verification_attempts = 0
-    return otp
-
-
-def send_email_verification(user, otp):
-    smtp_host = os.environ.get('SMTP_HOST', '').strip()
-    sender = os.environ.get('SMTP_FROM', '').strip()
-    if not smtp_host or not sender:
-        raise RuntimeError(
-            'Email delivery is not configured. Set SMTP_HOST and SMTP_FROM, then resend verification.'
-        )
-
-    smtp_port = int(os.environ.get('SMTP_PORT', '587'))
-    message = EmailMessage()
-    message['Subject'] = 'Your DoubtTrend email verification code'
-    message['From'] = sender
-    message['To'] = user.email
-    message.set_content(
-        'Use this one-time password (OTP) to verify your DoubtTrend email address:\n\n'
-        f'{otp}\n\n'
-        'The OTP expires in 5 minutes. If you did not request this, you can ignore this email.'
-    )
-
-    if smtp_port == 465:
-        with smtplib.SMTP_SSL(smtp_host, smtp_port, timeout=15) as smtp:
-            smtp_login(smtp)
-            smtp.send_message(message)
-    else:
-        with smtplib.SMTP(smtp_host, smtp_port, timeout=15) as smtp:
-            smtp.ehlo()
-            smtp.starttls()
-            smtp.ehlo()
-            smtp_login(smtp)
-            smtp.send_message(message)
 
 
 def send_account_email(to_address, subject, body):
@@ -292,20 +181,6 @@ def send_account_email(to_address, subject, body):
             smtp.send_message(message)
 
 
-def create_account_email_change(user, email):
-    otp = f'{secrets.randbelow(1_000_000):06d}'
-    digest = hmac.new(
-        app.config['SECRET_KEY'].encode('utf-8'),
-        f'{user.id}:{email}:{otp}'.encode('utf-8'),
-        hashlib.sha256,
-    ).hexdigest()
-    user.pending_email = email
-    user.email_change_token_hash = digest
-    user.email_change_expires_at = utcnow_naive() + timedelta(minutes=10)
-    user.email_change_attempts = 0
-    return otp
-
-
 def password_reset_url(token):
     base_url = app.config['PUBLIC_BASE_URL']
     if not base_url:
@@ -314,60 +189,6 @@ def password_reset_url(token):
         f'{base_url}/',
         url_for('reset_password', token=token).lstrip('/'),
     )
-
-
-def send_announcement_notifications(announcement):
-    recipients_query = User.query.filter(
-        User.is_teacher.is_(False),
-        User.is_admin.is_(False),
-        User.approval_status == 'approved',
-        User.email.is_not(None),
-        User.email_verified_at.is_not(None),
-        User.email_notifications.is_(True),
-    )
-    if announcement.target_branch:
-        recipients_query = recipients_query.filter(
-            func.lower(User.branch) == announcement.target_branch.casefold()
-        )
-    if announcement.target_semester:
-        recipients_query = recipients_query.filter(
-            User.semester == announcement.target_semester
-        )
-    recipients = recipients_query.order_by(User.id.asc()).all()
-    if not recipients:
-        return 0
-
-    smtp_host = os.environ.get('SMTP_HOST', '').strip()
-    sender = os.environ.get('SMTP_FROM', '').strip()
-    if not smtp_host or not sender:
-        raise RuntimeError('Email delivery is not configured. Set SMTP_HOST and SMTP_FROM.')
-
-    smtp_port = int(os.environ.get('SMTP_PORT', '587'))
-    smtp_context = (
-        smtplib.SMTP_SSL(smtp_host, smtp_port, timeout=15)
-        if smtp_port == 465
-        else smtplib.SMTP(smtp_host, smtp_port, timeout=15)
-    )
-    with smtp_context as smtp:
-        if smtp_port != 465:
-            smtp.ehlo()
-            smtp.starttls()
-            smtp.ehlo()
-        smtp_login(smtp)
-        for recipient in recipients:
-            message = EmailMessage()
-            message['Subject'] = f'New {announcement.subject} announcement: {announcement.title}'
-            message['From'] = sender
-            message['To'] = recipient.email
-            message.set_content(
-                f'Hello {recipient.full_name or recipient.username},\n\n'
-                f'{announcement.title}\n'
-                f'Subject: {announcement.subject}\n\n'
-                f'{announcement.body}\n\n'
-                'You received this because email notifications are enabled in your account settings.'
-            )
-            smtp.send_message(message)
-    return len(recipients)
 
 
 def create_admin_activity(action, details):
@@ -508,24 +329,14 @@ def load_user_and_check_csrf():
         g.user is not None
         and is_student(g.user)
         and not student_profile_complete(g.user)
-        and request.endpoint not in email_verification_exempt_endpoints()
+        and request.endpoint not in student_access_exempt_endpoints()
     ):
         return redirect(url_for('student_profile'))
     if (
         g.user is not None
         and is_student(g.user)
-        and student_profile_complete(g.user)
-        and not email_is_verified(g.user)
-        and request.endpoint not in email_verification_exempt_endpoints()
-    ):
-        return redirect(url_for('student_access_status'))
-    if (
-        g.user is not None
-        and is_student(g.user)
-        and student_profile_complete(g.user)
-        and email_is_verified(g.user)
         and g.user.approval_status != 'approved'
-        and request.endpoint not in email_verification_exempt_endpoints()
+        and request.endpoint not in student_access_exempt_endpoints()
     ):
         return redirect(url_for('student_access_status'))
 
@@ -535,9 +346,27 @@ def inject_template_values():
     if '_csrf_token' not in session:
         session['_csrf_token'] = secrets.token_hex(32)
     user = g.get('user')
+    unread_count = 0
+    if (
+        user is not None
+        and is_student(user)
+        and student_profile_complete(user)
+        and user.approval_status == 'approved'
+    ):
+        visible_ids = student_announcements_query(user).with_entities(
+            TeacherAnnouncement.id
+        ).all()
+        announcement_ids = [row[0] for row in visible_ids]
+        if announcement_ids:
+            read_count = AnnouncementRead.query.filter(
+                AnnouncementRead.student_id == user.id,
+                AnnouncementRead.announcement_id.in_(announcement_ids),
+            ).count()
+            unread_count = len(announcement_ids) - read_count
     return {
         'csrf_token': session['_csrf_token'],
         'current_user': user,
+        'unread_announcement_count': unread_count,
         'student_profile_complete': user is not None and (
             not is_student(user) or student_profile_complete(user)
         ),
@@ -545,6 +374,16 @@ def inject_template_values():
             not is_student(user) or user.approval_status == 'approved'
         ),
     }
+
+
+def student_announcements_query(student):
+    return student_scope_filter(
+        TeacherAnnouncement.query,
+        TeacherAnnouncement,
+        student,
+    ).order_by(
+        TeacherAnnouncement.created_at.desc()
+    ).limit(30)
 
 
 with app.app_context():
@@ -563,19 +402,9 @@ with app.app_context():
             'branch': 'VARCHAR(100)',
             'semester': 'INTEGER',
             'email': 'VARCHAR(254)',
-            'email_verified_at': 'DATETIME',
-            'email_verification_token_hash': 'VARCHAR(64)',
-            'email_verification_expires_at': 'DATETIME',
-            'email_verification_sent_at': 'DATETIME',
-            'email_verification_attempts': 'INTEGER NOT NULL DEFAULT 0',
-            'pending_email': 'VARCHAR(254)',
-            'email_change_token_hash': 'VARCHAR(64)',
-            'email_change_expires_at': 'DATETIME',
-            'email_change_attempts': 'INTEGER NOT NULL DEFAULT 0',
             'password_reset_token_hash': 'VARCHAR(64)',
             'password_reset_expires_at': 'DATETIME',
             'theme_preference': "VARCHAR(10) NOT NULL DEFAULT 'light'",
-            'email_notifications': 'BOOLEAN NOT NULL DEFAULT 1',
             'session_version': 'INTEGER NOT NULL DEFAULT 0',
         }
         for column_name, column_type in profile_columns.items():
@@ -683,23 +512,11 @@ def register():
             )
             db.session.add(user)
             db.session.commit()
-            otp = create_email_verification(user)
-            db.session.commit()
-            try:
-                send_email_verification(user, otp)
-            except (OSError, smtplib.SMTPException, RuntimeError, ValueError):
-                app.logger.exception('Unable to send student email verification after registration')
-                email_sent = False
-            else:
-                email_sent = True
             session.clear()
             session['user_id'] = user.id
             session['session_version'] = user.session_version
             flash('Your account has been created.', 'success')
-            if email_sent:
-                flash('A six-digit verification code was sent to your email. Enter it in your student profile.', 'success')
-            else:
-                flash('Your account was created, but the verification code could not be sent. Please contact support.', 'danger')
+            flash('Complete your student profile to submit it for admin approval.', 'info')
             response = redirect(url_for('student_profile'))
             response.set_cookie(
                 'doubttrend_returning',
@@ -777,7 +594,7 @@ def forgot_password():
     if request.method == 'POST':
         if auth_rate_limited('password-reset-request', limit=5):
             flash(
-                'If an account with that verified email exists, a reset link will be sent.',
+                'If an account with that email or username exists, a reset link will be sent.',
                 'info',
             )
             return render_template('forgot_password.html')
@@ -789,7 +606,6 @@ def forgot_password():
                 func.lower(User.email) == identifier,
             ),
             User.email.is_not(None),
-            User.email_verified_at.is_not(None),
             User.is_active.is_(True),
         ).first()
         record_auth_attempt('password-reset-request')
@@ -811,7 +627,7 @@ def forgot_password():
             except (OSError, smtplib.SMTPException, RuntimeError, ValueError):
                 app.logger.exception('Unable to send a password reset email')
         flash(
-            'If an account with that verified email exists, a reset link will be sent.',
+            'If an account with that email or username exists, a reset link will be sent.',
             'info',
         )
 
@@ -860,130 +676,9 @@ def student_profile():
     if not is_student(g.user):
         return redirect(url_for('index'))
 
-    change_email = request.values.get('change_email') == '1'
-
     if request.method == 'POST':
-        action = request.form.get('action', '')
-        if action == 'verify_email':
-            email = request.form.get('email', '').strip().casefold()
-            if len(email) > 254 or re.fullmatch(r'[^@\s]+@[^@\s]+\.[^@\s]+', email) is None:
-                flash('Enter a valid email address that you can access.', 'danger')
-                return render_template(
-                    'student_profile.html',
-                    profile=g.user,
-                    change_email=change_email,
-                )
-            if User.query.filter(
-                func.lower(User.email) == email,
-                User.id != g.user.id,
-            ).first() is not None:
-                flash('That email address is already linked to another account.', 'danger')
-                return render_template(
-                    'student_profile.html',
-                    profile=g.user,
-                    change_email=change_email,
-                )
-            if email == g.user.email and email_is_verified(g.user):
-                flash('This email address is already verified.', 'info')
-                return render_template(
-                    'student_profile.html',
-                    profile=g.user,
-                    change_email=change_email,
-                )
-
-            g.user.email = email
-            g.user.email_verified_at = None
-            g.user.email_verification_token_hash = None
-            g.user.email_verification_expires_at = None
-            g.user.email_verification_sent_at = None
-            g.user.email_verification_attempts = 0
-            g.user.approval_status = 'pending'
-            otp = create_email_verification(g.user)
-            try:
-                db.session.commit()
-            except IntegrityError:
-                db.session.rollback()
-                flash('That email address is already linked to another account.', 'danger')
-                return render_template(
-                    'student_profile.html',
-                    profile=g.user,
-                    change_email=change_email,
-                )
-            try:
-                send_email_verification(g.user, otp)
-            except (OSError, smtplib.SMTPException, RuntimeError, ValueError):
-                app.logger.exception('Unable to send student email verification')
-                flash(
-                    'Your email was saved, but the verification code could not be sent. '
-                    'Check the mail settings or try again shortly.',
-                    'danger',
-                )
-            else:
-                flash(
-                    'A six-digit verification code was sent to your email.',
-                    'success',
-                )
-            return render_template(
-                'student_profile.html',
-                profile=g.user,
-                change_email=True,
-            )
-
-        if action == 'confirm_email':
-            if not email_is_verified(g.user):
-                email_verified = verify_email_otp(
-                    g.user,
-                    request.form.get('otp', '').strip(),
-                )
-            else:
-                email_verified = True
-                flash('This email address is already verified.', 'info')
-            return render_template(
-                'student_profile.html',
-                profile=g.user,
-                change_email=change_email and not email_verified,
-            )
-
-        if action == 'resend_email':
-            if not g.user.email or email_is_verified(g.user):
-                flash('Enter and verify an email address first.', 'warning')
-            elif (
-                g.user.email_verification_sent_at is not None
-                and g.user.email_verification_sent_at > utcnow_naive() - timedelta(minutes=1)
-            ):
-                flash('Please wait a minute before requesting another verification email.', 'warning')
-            else:
-                otp = create_email_verification(g.user)
-                db.session.commit()
-                try:
-                    send_email_verification(g.user, otp)
-                except (OSError, smtplib.SMTPException, RuntimeError, ValueError):
-                    app.logger.exception('Unable to resend student email verification')
-                    flash(
-                        'The verification email could not be sent. Check the mail settings and try again.',
-                        'danger',
-                    )
-                else:
-                    flash('A new six-digit verification code was sent to your email.', 'success')
-            return render_template(
-                'student_profile.html',
-                profile=g.user,
-                change_email=change_email,
-            )
-
-        if action == 'save_profile' and not email_is_verified(g.user):
-            flash('Verify your email before entering your student details.', 'warning')
-            return render_template(
-                'student_profile.html',
-                profile=g.user,
-                change_email=change_email,
-            )
-        if action != 'save_profile':
-            return render_template(
-                'student_profile.html',
-                profile=g.user,
-                change_email=change_email,
-            )
+        if request.form.get('action') != 'save_profile':
+            abort(400, description='Unknown student profile action.')
 
         full_name = request.form.get('full_name', '').strip()
         usn = request.form.get('usn', '').strip().upper()
@@ -1015,17 +710,10 @@ def student_profile():
                 db.session.rollback()
                 flash('That USN is already linked to another account.', 'danger')
             else:
-                flash(
-                    'Your verified email and student details are waiting for teacher approval.',
-                    'success',
-                )
+                flash('Your student details are waiting for admin approval.', 'success')
                 return redirect(url_for('student_access_status'))
 
-    return render_template(
-        'student_profile.html',
-        profile=g.user,
-        change_email=change_email,
-    )
+    return render_template('student_profile.html', profile=g.user)
 
 
 @app.route('/student/access-status')
@@ -1033,8 +721,6 @@ def student_profile():
 def student_access_status():
     if not is_student(g.user):
         return redirect(url_for('index'))
-    if not email_is_verified(g.user):
-        return redirect(url_for('student_profile'))
     if not student_profile_complete(g.user):
         return redirect(url_for('student_profile'))
     if g.user.approval_status == 'approved':
@@ -1045,53 +731,6 @@ def student_access_status():
     )
 
 
-@app.route('/student/verify-email', methods=['POST'])
-@login_required
-def verify_email():
-    if not is_student(g.user):
-        abort(404)
-    if email_is_verified(g.user):
-        return redirect(url_for(
-            'student_access_status' if student_profile_complete(g.user) else 'student_profile'
-        ))
-
-    verify_email_otp(g.user, request.form.get('otp', '').strip())
-    if student_profile_complete(g.user) and email_is_verified(g.user):
-        return redirect(url_for('student_access_status'))
-    return redirect(url_for('student_profile'))
-
-
-@app.route('/student/resend-email-verification', methods=['POST'])
-@login_required
-def resend_email_verification():
-    if not is_student(g.user):
-        abort(404)
-    if not g.user.email or email_is_verified(g.user):
-        return redirect(url_for(
-            'student_access_status' if student_profile_complete(g.user) else 'student_profile'
-        ))
-    if (
-        g.user.email_verification_sent_at is not None
-        and g.user.email_verification_sent_at > utcnow_naive() - timedelta(minutes=1)
-    ):
-        flash('Please wait a minute before requesting another verification email.', 'warning')
-        return redirect(url_for('student_profile'))
-
-    otp = create_email_verification(g.user)
-    db.session.commit()
-    try:
-        send_email_verification(g.user, otp)
-    except (OSError, smtplib.SMTPException, RuntimeError, ValueError):
-        app.logger.exception('Unable to resend student email verification')
-        flash(
-            'The verification email could not be sent. Check the mail settings and try again.',
-            'danger',
-        )
-    else:
-        flash('A new six-digit verification code was sent to your email.', 'success')
-    return redirect(url_for('student_profile'))
-
-
 @app.route('/admin/student-approvals')
 @admin_required
 def student_approvals():
@@ -1100,7 +739,6 @@ def student_approvals():
         is_admin=False,
         approval_status='pending',
     ).filter(
-        User.email_verified_at.is_not(None),
         func.trim(User.full_name) != '',
         func.trim(User.usn) != '',
         func.trim(User.branch) != '',
@@ -1119,7 +757,6 @@ def review_student_access(student_id, action):
         is_admin=False,
         id=student_id,
     ).filter(
-        User.email_verified_at.is_not(None),
         func.trim(User.full_name) != '',
         func.trim(User.usn) != '',
         func.trim(User.branch) != '',
@@ -1260,7 +897,6 @@ def activate_teacher_invitation(token):
                 is_active=True,
                 full_name=invitation.full_name,
                 email=invitation.email,
-                email_verified_at=utcnow_naive(),
                 approval_status='approved',
             )
             invitation.status = 'accepted'
@@ -1339,7 +975,6 @@ def account_settings():
             else:
                 g.user.full_name = full_name
                 g.user.theme_preference = theme
-                g.user.email_notifications = request.form.get('email_notifications') == 'on'
                 db.session.commit()
                 flash('Account settings saved.', 'success')
                 return redirect(url_for('account_settings'))
@@ -1355,99 +990,22 @@ def account_settings():
                 User.id != g.user.id,
             ).first() is not None:
                 flash('That email address is already linked to another account.', 'danger')
-            elif email == g.user.email and email_is_verified(g.user):
-                flash('That email address is already verified for this account.', 'info')
+            elif email == g.user.email:
+                flash('That is already the email address on your account.', 'info')
             else:
-                otp = create_account_email_change(g.user, email)
-                db.session.commit()
+                g.user.email = email
+                if is_student(g.user):
+                    g.user.approval_status = 'pending'
                 try:
-                    send_account_email(
-                        email,
-                        'Verify your new DoubtTrend email address',
-                        'Use this six-digit code within 10 minutes to confirm your new email address:\n\n'
-                        f'{otp}\n\n'
-                        'If you did not request this change, you can ignore this email.',
-                    )
-                except (OSError, smtplib.SMTPException, RuntimeError, ValueError):
-                    app.logger.exception('Unable to send an account email change code')
-                    flash(
-                        'The new email is pending, but its verification code could not be sent. '
-                        'Check the mail settings and request a new code.',
-                        'danger',
-                    )
-                else:
-                    flash('A verification code was sent to the new email address.', 'success')
-                return redirect(url_for('account_settings'))
-        elif action == 'confirm_email_change':
-            if (
-                not g.user.pending_email
-                or not g.user.email_change_token_hash
-                or not g.user.email_change_expires_at
-            ):
-                flash('There is no active email change to verify.', 'warning')
-            elif g.user.email_change_expires_at < utcnow_naive():
-                g.user.pending_email = None
-                g.user.email_change_token_hash = None
-                g.user.email_change_expires_at = None
-                g.user.email_change_attempts = 0
-                db.session.commit()
-                flash('That verification code expired. Request the email change again.', 'warning')
-            elif g.user.email_change_attempts >= 5:
-                g.user.pending_email = None
-                g.user.email_change_token_hash = None
-                g.user.email_change_expires_at = None
-                g.user.email_change_attempts = 0
-                db.session.commit()
-                flash('Too many incorrect codes. Request the email change again.', 'danger')
-            else:
-                otp = request.form.get('otp', '').strip()
-                if re.fullmatch(r'[0-9]{6}', otp) is None:
-                    g.user.email_change_attempts += 1
-                    if g.user.email_change_attempts >= 5:
-                        g.user.pending_email = None
-                        g.user.email_change_token_hash = None
-                        g.user.email_change_expires_at = None
-                        g.user.email_change_attempts = 0
                     db.session.commit()
-                    if g.user.email_change_token_hash is None:
-                        flash('Too many incorrect codes. Request the email change again.', 'danger')
-                    else:
-                        flash('Enter the six-digit verification code.', 'danger')
+                except IntegrityError:
+                    db.session.rollback()
+                    flash('That email address is already linked to another account.', 'danger')
                 else:
-                    digest = hmac.new(
-                        app.config['SECRET_KEY'].encode('utf-8'),
-                        f'{g.user.id}:{g.user.pending_email}:{otp}'.encode('utf-8'),
-                        hashlib.sha256,
-                    ).hexdigest()
-                    if not hmac.compare_digest(g.user.email_change_token_hash, digest):
-                        g.user.email_change_attempts += 1
-                        if g.user.email_change_attempts >= 5:
-                            g.user.pending_email = None
-                            g.user.email_change_token_hash = None
-                            g.user.email_change_expires_at = None
-                            g.user.email_change_attempts = 0
-                        db.session.commit()
-                        if g.user.email_change_token_hash is None:
-                            flash('Too many incorrect codes. Request the email change again.', 'danger')
-                        else:
-                            flash('That verification code is incorrect.', 'danger')
-                    else:
-                        g.user.email = g.user.pending_email
-                        g.user.email_verified_at = utcnow_naive()
-                        if is_student(g.user):
-                            g.user.approval_status = 'pending'
-                        g.user.pending_email = None
-                        g.user.email_change_token_hash = None
-                        g.user.email_change_expires_at = None
-                        g.user.email_change_attempts = 0
-                        try:
-                            db.session.commit()
-                        except IntegrityError:
-                            db.session.rollback()
-                            flash('That email address is already linked to another account.', 'danger')
-                        else:
-                            flash('Your email address has been updated and verified.', 'success')
-                            return redirect(url_for('account_settings'))
+                    flash('Your email address has been updated.', 'success')
+                    if is_student(g.user):
+                        flash('Your access is awaiting admin approval.', 'info')
+                    return redirect(url_for('account_settings'))
         elif action == 'change_password':
             current_password = request.form.get('current_password', '')
             new_password = request.form.get('new_password', '')
@@ -1752,13 +1310,23 @@ def quizzes():
 def announcements():
     if not is_student(g.user):
         abort(403)
-    items = student_scope_filter(
-        TeacherAnnouncement.query,
-        TeacherAnnouncement,
-        g.user,
-    ).order_by(
-        TeacherAnnouncement.created_at.desc()
-    ).limit(30).all()
+    items = student_announcements_query(g.user).all()
+    if items:
+        db.session.execute(
+            sqlite_insert(AnnouncementRead).values([
+                {
+                    'student_id': g.user.id,
+                    'announcement_id': item.id,
+                }
+                for item in items
+            ]).on_conflict_do_nothing(
+                index_elements=[
+                    AnnouncementRead.student_id,
+                    AnnouncementRead.announcement_id,
+                ],
+            )
+        )
+        db.session.commit()
     return render_template('announcements.html', announcements=items)
 
 
@@ -2029,21 +1597,7 @@ def teacher_announcements():
             )
             db.session.add(announcement)
             db.session.commit()
-            try:
-                notified_count = send_announcement_notifications(announcement)
-            except (OSError, smtplib.SMTPException, RuntimeError, ValueError):
-                app.logger.exception('Unable to email students about a teacher announcement')
-                flash(
-                    'Your announcement is published, but email notifications could not be sent. '
-                    'Check the SMTP settings.',
-                    'warning',
-                )
-            else:
-                flash(
-                    f'Your announcement is published. {notified_count} student'
-                    f'{"s" if notified_count != 1 else ""} notified by email.',
-                    'success',
-                )
+            flash('Your announcement is published in the app.', 'success')
             return redirect(url_for('teacher_announcements'))
 
     items = TeacherAnnouncement.query.filter(
@@ -2064,6 +1618,7 @@ def delete_teacher_announcement(announcement_id):
         TeacherAnnouncement.created_by == g.user.id,
         TeacherAnnouncement.subject.in_(assigned_subjects(g.user.id)),
     ).first_or_404()
+    AnnouncementRead.query.filter_by(announcement_id=item.id).delete()
     db.session.delete(item)
     db.session.commit()
     flash('The announcement was removed.', 'success')
