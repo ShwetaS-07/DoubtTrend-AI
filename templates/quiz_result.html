@@ -16,8 +16,8 @@
                 {% endif %}
             </p>
             <div class="d-flex flex-wrap justify-content-center gap-2">
-                <a class="btn btn-primary" href="{{ url_for('take_quiz', quiz_id=quiz.id) }}">Try again</a>
-                <a class="btn btn-outline-primary" href="{{ url_for('quizzes') }}">Back to quizzes</a>
+                <a class="btn btn-primary" href="{{ url_for('student.take_quiz', quiz_id=quiz.id) }}">Try again</a>
+                <a class="btn btn-outline-primary" href="{{ url_for('student.quizzes') }}">Back to quizzes</a>
             </div>
         </div>
 

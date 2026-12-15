@@ -30,24 +30,6 @@
         return message;
     }
 
-    function appendSources(message, sources) {
-        for (const source of sources) {
-            const wrapper = document.createElement('div');
-            wrapper.className = 'chat-source';
-
-            const title = document.createElement('span');
-            title.className = 'chat-source-title';
-            title.textContent = source.title;
-
-            const excerpt = document.createElement('span');
-            excerpt.textContent = source.text;
-
-            wrapper.append(title, excerpt);
-            message.append(wrapper);
-        }
-        messages.scrollTop = messages.scrollHeight;
-    }
-
     async function sendAction(path, payload) {
         const response = await fetch(path, {
             method: 'POST',
@@ -178,8 +160,7 @@
             });
             const result = await response.json();
             pendingMessage.textContent = result.answer || result.error || 'Sorry, I could not search the notes right now.';
-            if (response.ok && result.sources) {
-                appendSources(pendingMessage, result.sources);
+            if (response.ok) {
                 appendLearningFeedback(pendingMessage, result);
             }
         } catch {

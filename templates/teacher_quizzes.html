@@ -123,8 +123,8 @@
                         </p>
                         <p class="small text-muted mb-3">{{ quiz.description or 'A quick knowledge check for your students.' }}</p>
                         <div class="d-flex flex-wrap gap-2 mt-auto">
-                            <a class="btn btn-outline-primary btn-sm" href="{{ url_for('quiz_results', quiz_id=quiz.id) }}">View results ({{ quiz.attempts|length }})</a>
-                            <form method="post" action="{{ url_for('delete_quiz', quiz_id=quiz.id) }}"
+                            <a class="btn btn-outline-primary btn-sm" href="{{ url_for('teacher.quiz_results', quiz_id=quiz.id) }}">View results ({{ quiz.attempts|length }})</a>
+                            <form method="post" action="{{ url_for('teacher.delete_quiz', quiz_id=quiz.id) }}"
                                   data-confirm="Delete this quiz and its attempts? This cannot be undone.">
                                 <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                                 <button class="btn btn-outline-danger btn-sm" type="submit">Delete quiz</button>

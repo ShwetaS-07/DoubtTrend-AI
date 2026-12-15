@@ -22,7 +22,7 @@
                 </div>
                 {% if not current_user.is_admin and not current_user.is_teacher %}
                 <p class="form-text mb-3">
-                    <a href="{{ url_for('student_profile') }}">Edit your student profile details</a>
+                    <a href="{{ url_for('student.student_profile') }}">Edit your student profile details</a>
                 </p>
                 {% else %}
                 <div class="mb-3">
@@ -73,7 +73,7 @@
 
         <section class="card p-4 p-md-5" aria-labelledby="password-settings-title">
             <h2 class="h4 mb-1" id="password-settings-title">Change password</h2>
-            <p class="text-secondary">Use at least 12 characters. Changing your password signs out other sessions.</p>
+            <p class="text-secondary">Use at least 8 characters. Changing your password signs out other sessions.</p>
             <form method="post" class="row g-3">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                 <input type="hidden" name="action" value="change_password">
@@ -85,12 +85,12 @@
                 <div class="col-md-6">
                     <label class="form-label" for="new_password">New password</label>
                     <input class="form-control" id="new_password" name="new_password"
-                           type="password" minlength="12" autocomplete="new-password" required>
+                           type="password" minlength="8" autocomplete="new-password" required>
                 </div>
                 <div class="col-md-6">
                     <label class="form-label" for="confirm_password">Confirm new password</label>
                     <input class="form-control" id="confirm_password" name="confirm_password"
-                           type="password" minlength="12" autocomplete="new-password" required>
+                           type="password" minlength="8" autocomplete="new-password" required>
                 </div>
                 <div class="col-12">
                     <button class="btn btn-primary" type="submit">Update password</button>

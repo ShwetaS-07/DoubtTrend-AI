@@ -8,14 +8,14 @@
             <p>Keep accounts, access and learning activity moving smoothly.</p>
         </div>
         <div class="admin-hero-actions">
-            <a class="admin-button admin-button-glass" href="{{ url_for('student_approvals') }}">
+            <a class="admin-button admin-button-glass" href="{{ url_for('admin.student_approvals') }}">
                 <span class="admin-button-count">{{ pending_students }}</span>
                 Student requests
             </a>
             <a class="admin-button admin-button-light" href="#teacher-management"
                data-admin-panel-open="teacher-management"
                data-admin-focus="#teacher-full-name">
-                Invite a teacher <span aria-hidden="true">→</span>
+                Add a teacher <span aria-hidden="true">→</span>
             </a>
         </div>
         <div class="admin-hero-orb admin-hero-orb-one" aria-hidden="true"></div>
@@ -23,115 +23,210 @@
     </header>
 
     <div class="admin-dashboard-workspace">
-        <nav class="admin-dashboard-sidebar" role="tablist"
-             aria-label="Admin dashboard sections" aria-orientation="vertical"
-             data-admin-panel-tablist>
-            <button class="admin-dashboard-tab" id="admin-tab-overview" type="button"
-                    role="tab" aria-selected="true" aria-controls="admin-panel-overview"
-                    tabindex="0" data-admin-panel-target="overview">
-                Overview
-            </button>
-            <button class="admin-dashboard-tab" id="admin-tab-teacher-management" type="button"
-                    role="tab" aria-selected="false" aria-controls="teacher-management"
-                    tabindex="-1" data-admin-panel-target="teacher-management">
-                Teacher management
-            </button>
-            <button class="admin-dashboard-tab" id="admin-tab-subject-access" type="button"
-                    role="tab" aria-selected="false" aria-controls="subject-access"
-                    tabindex="-1" data-admin-panel-target="subject-access">
-                Subject access
-            </button>
-            <button class="admin-dashboard-tab" id="admin-tab-recent-accounts" type="button"
-                    role="tab" aria-selected="false" aria-controls="recent-accounts"
-                    tabindex="-1" data-admin-panel-target="recent-accounts">
-                Recently created accounts
-            </button>
-            <button class="admin-dashboard-tab" id="admin-tab-admin-activity" type="button"
-                    role="tab" aria-selected="false" aria-controls="admin-activity"
-                    tabindex="-1" data-admin-panel-target="admin-activity">
-                Recent admin activity
-            </button>
-        </nav>
-
         <div class="admin-dashboard-panels">
             <div class="admin-dashboard-panel" id="admin-panel-overview"
-                 role="tabpanel" aria-labelledby="admin-tab-overview" tabindex="0"
                  data-admin-panel="overview">
     <section class="admin-metrics mb-4" aria-label="Platform overview">
-        <article class="admin-metric-card">
+        <button class="admin-metric-card" type="button"
+                data-admin-panel-open="recent-accounts" data-admin-role-filter="all">
             <div class="admin-metric-icon admin-icon-violet" aria-hidden="true">
                 <svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M20 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
             </div>
             <div><p>Total accounts</p><strong>{{ total_users }}</strong><span>Across all roles</span></div>
-        </article>
-        <article class="admin-metric-card">
+        </button>
+        <button class="admin-metric-card" type="button"
+                data-admin-panel-open="recent-accounts" data-admin-role-filter="student">
             <div class="admin-metric-icon admin-icon-blue" aria-hidden="true">
                 <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/></svg>
             </div>
             <div><p>Students</p><strong>{{ total_students }}</strong><span>Registered learners</span></div>
-        </article>
-        <article class="admin-metric-card">
+        </button>
+        <button class="admin-metric-card" type="button"
+                data-admin-panel-open="teacher-management">
             <div class="admin-metric-icon admin-icon-green" aria-hidden="true">
                 <svg viewBox="0 0 24 24"><path d="M12 3 2 8l10 5 10-5-10-5Z"/><path d="m2 12 10 5 10-5M2 16l10 5 10-5"/></svg>
             </div>
-            <div><p>Teachers</p><strong>{{ total_teachers }}</strong><span>{{ teacher_invitations|length }} invitations pending</span></div>
-        </article>
-        <article class="admin-metric-card">
+            <div><p>Teachers</p><strong>{{ total_teachers }}</strong><span>Active teacher accounts</span></div>
+        </button>
+        <button class="admin-metric-card" type="button"
+                data-admin-panel-open="recent-accounts" data-admin-role-filter="admin">
             <div class="admin-metric-icon admin-icon-amber" aria-hidden="true">
                 <svg viewBox="0 0 24 24"><path d="M12 3 4 7v5c0 5 3.4 8 8 9 4.6-1 8-4 8-9V7l-8-4Z"/><path d="m9 12 2 2 4-4"/></svg>
             </div>
             <div><p>Administrators</p><strong>{{ total_admins }}<small> / 3</small></strong><span>Admin accounts in use</span></div>
-        </article>
+        </button>
     </section>
 
     <section class="admin-activity-grid mb-4" aria-label="Learning activity">
-        <a class="admin-activity-card admin-activity-pending" href="{{ url_for('student_approvals') }}">
+        <a class="admin-activity-card admin-activity-pending" href="{{ url_for('admin.student_approvals') }}">
             <span class="admin-activity-label">Needs your attention</span>
             <strong>{{ pending_students }}</strong>
             <span class="admin-activity-title">Student requests <span aria-hidden="true">↗</span></span>
             <span class="admin-activity-note">Review account access</span>
         </a>
-        <article class="admin-activity-card">
+        <button class="admin-activity-card" type="button"
+                data-admin-panel-open="doubt-details">
             <span class="admin-activity-label">Learning activity</span>
             <strong>{{ total_doubts }}</strong>
             <span class="admin-activity-title">Doubt submissions</span>
             <span class="admin-activity-note">Student questions analyzed</span>
-        </article>
-        <article class="admin-activity-card">
+        </button>
+        <button class="admin-activity-card" type="button"
+                data-admin-panel-open="quiz-details">
             <span class="admin-activity-label">Learning resources</span>
             <strong>{{ total_quizzes }}</strong>
             <span class="admin-activity-title">Published quizzes</span>
             <span class="admin-activity-note">Created by your teachers</span>
-        </article>
-        <article class="admin-activity-card">
+        </button>
+        <button class="admin-activity-card" type="button"
+                data-admin-panel-open="note-details">
             <span class="admin-activity-label">Learning resources</span>
             <strong>{{ total_notes }}</strong>
             <span class="admin-activity-title">Teacher notes</span>
             <span class="admin-activity-note">Shared class material</span>
-        </article>
+        </button>
+        <button class="admin-activity-card" type="button"
+                data-admin-panel-open="teacher-management">
+            <span class="admin-activity-label">Teacher access</span>
+            <strong>{{ total_teachers }}</strong>
+            <span class="admin-activity-title">Teacher accounts</span>
+            <span class="admin-activity-note">Create and manage access</span>
+        </button>
+        <button class="admin-activity-card" type="button"
+                data-admin-panel-open="admin-activity">
+            <span class="admin-activity-label">Administration</span>
+            <strong>{{ recent_admin_activity|length }}</strong>
+            <span class="admin-activity-title">Recent admin activity</span>
+            <span class="admin-activity-note">Latest account and access changes</span>
+        </button>
+        <button class="admin-activity-card" type="button"
+                data-admin-panel-open="subject-access">
+            <span class="admin-activity-label">Teaching scope</span>
+            <strong>{{ teachers|length }}</strong>
+            <span class="admin-activity-title">Subject access</span>
+            <span class="admin-activity-note">Assigned subjects by teacher</span>
+        </button>
+        <button class="admin-activity-card" type="button"
+                data-admin-panel-open="subject-access">
+            <span class="admin-activity-label">Subject catalog</span>
+            <strong>{{ subject_count }}</strong>
+            <span class="admin-activity-title">Subjects available</span>
+            <span class="admin-activity-note">Create and remove subjects</span>
+        </button>
     </section>
             </div>
 
+    <section class="admin-panel mb-4" id="doubt-details"
+             aria-labelledby="doubt-details-title"
+             data-admin-panel="doubt-details">
+        <div class="admin-section-heading">
+            <div>
+                <span class="admin-section-kicker">LEARNING ACTIVITY</span>
+                <h2 id="doubt-details-title">Doubt submissions</h2>
+                <p>The latest 20 student questions analyzed by the platform.</p>
+            </div>
+            <span class="admin-count-pill">{{ total_doubts }} total</span>
+        </div>
+        <div class="admin-table-scroll">
+            <table class="table admin-table align-middle mb-0">
+                <thead><tr><th scope="col">Question</th><th scope="col">Subject</th><th scope="col">Topic</th><th scope="col">Difficulty</th></tr></thead>
+                <tbody>
+                    {% for doubt in doubt_details %}
+                    <tr>
+                        <td>{{ doubt.raw_text }}</td>
+                        <td>{{ doubt.predicted_subject }}</td>
+                        <td>{{ doubt.predicted_topic }}</td>
+                        <td>{{ '%.1f'|format(doubt.difficulty_score or 0) }}</td>
+                    </tr>
+                    {% else %}
+                    <tr><td class="admin-table-empty" colspan="4">No doubt submissions have been recorded.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="admin-panel mb-4" id="quiz-details"
+             aria-labelledby="quiz-details-title"
+             data-admin-panel="quiz-details">
+        <div class="admin-section-heading">
+            <div>
+                <span class="admin-section-kicker">LEARNING RESOURCES</span>
+                <h2 id="quiz-details-title">Published quizzes</h2>
+                <p>The latest 20 quizzes created by teachers.</p>
+            </div>
+            <span class="admin-count-pill">{{ total_quizzes }} total</span>
+        </div>
+        <div class="admin-table-scroll">
+            <table class="table admin-table align-middle mb-0">
+                <thead><tr><th scope="col">Quiz</th><th scope="col">Subject</th><th scope="col">Topic</th><th scope="col">Questions</th><th scope="col">Attempts</th></tr></thead>
+                <tbody>
+                    {% for quiz in quiz_details %}
+                    <tr>
+                        <td><strong>{{ quiz.title }}</strong><small class="d-block text-secondary">{{ quiz.description or 'No description' }}</small></td>
+                        <td>{{ quiz.subject or '—' }}</td>
+                        <td>{{ quiz.topic }}</td>
+                        <td>{{ quiz.questions|length }}</td>
+                        <td>{{ quiz.attempts|length }}</td>
+                    </tr>
+                    {% else %}
+                    <tr><td class="admin-table-empty" colspan="5">No published quizzes have been created.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="admin-panel mb-4" id="note-details"
+             aria-labelledby="note-details-title"
+             data-admin-panel="note-details">
+        <div class="admin-section-heading">
+            <div>
+                <span class="admin-section-kicker">LEARNING RESOURCES</span>
+                <h2 id="note-details-title">Teacher notes</h2>
+                <p>The latest 20 notes shared with the chatbot.</p>
+            </div>
+            <span class="admin-count-pill">{{ total_notes }} total</span>
+        </div>
+        <div class="admin-table-scroll">
+            <table class="table admin-table align-middle mb-0">
+                <thead><tr><th scope="col">Note</th><th scope="col">Subject</th><th scope="col">Target</th><th scope="col">Content</th></tr></thead>
+                <tbody>
+                    {% for note in note_details %}
+                    <tr>
+                        <td><strong>{{ note.title }}</strong></td>
+                        <td>{{ note.subject or '—' }}</td>
+                        <td>{{ note.target_branch or 'All branches' }} / {{ note.target_semester or 'All semesters' }}</td>
+                        <td>{{ note.content[:160] }}{% if note.content|length > 160 %}…{% endif %}</td>
+                    </tr>
+                    {% else %}
+                    <tr><td class="admin-table-empty" colspan="4">No teacher notes have been shared.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
     <section class="admin-panel mb-4" id="teacher-management"
-             aria-labelledby="teacher-management-title" role="tabpanel"
-             tabindex="0" data-admin-panel="teacher-management">
+             aria-labelledby="teacher-management-title"
+             data-admin-panel="teacher-management">
         <div class="admin-section-heading">
             <div>
                 <span class="admin-section-kicker">PEOPLE &amp; ACCESS</span>
                 <h2 id="teacher-management-title">Teacher management</h2>
-                <p>Invite teachers, keep track of setup links and manage account access.</p>
+                <p>Add teacher accounts directly and manage their access.</p>
             </div>
             <span class="admin-count-pill">{{ teachers|length }} teacher{{ '' if teachers|length == 1 else 's' }}</span>
         </div>
 
         <div class="admin-invite-layout">
-            <form class="admin-invite-form" method="post" action="{{ url_for('invite_teacher') }}">
+            <form class="admin-invite-form" method="post" action="{{ url_for('admin.add_teacher') }}">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                 <div class="admin-invite-heading">
                     <span class="admin-invite-icon" aria-hidden="true">
                         <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
                     </span>
-                    <div><h3>Send an invitation</h3><p>They’ll choose their own username and password.</p></div>
+                    <div><h3>Add a teacher</h3><p>Create their username and password now.</p></div>
                 </div>
                 <div class="admin-invite-fields">
                     <div>
@@ -144,62 +239,46 @@
                         <input class="form-control" id="teacher-email" name="email" type="email"
                                maxlength="254" placeholder="alex@school.edu" required>
                     </div>
+                    <div>
+                        <label for="teacher-subject">Subject</label>
+                        <input class="form-control" id="teacher-subject" name="subject"
+                               list="available-subject-options" maxlength="100"
+                               placeholder="e.g. Computer Networks" autocomplete="off" required>
+                        <datalist id="available-subject-options">
+                            {% for subject in available_subjects %}
+                            <option value="{{ subject }}"></option>
+                            {% endfor %}
+                        </datalist>
+                    </div>
+                    <div>
+                        <label for="teacher-username">Username</label>
+                        <input class="form-control" id="teacher-username" name="username"
+                               maxlength="80" placeholder="e.g. alex.morgan" autocomplete="off" required>
+                    </div>
+                    <div>
+                        <label for="teacher-password">Password</label>
+                        <input class="form-control" id="teacher-password" name="password"
+                               type="password" minlength="8" autocomplete="new-password" required>
+                    </div>
+                    <div>
+                        <label for="teacher-confirm-password">Confirm password</label>
+                        <input class="form-control" id="teacher-confirm-password" name="confirm_password"
+                               type="password" minlength="8" autocomplete="new-password" required>
+                    </div>
                 </div>
                 <button class="btn admin-submit-button" type="submit">
-                    Send invitation <span aria-hidden="true">→</span>
+                    Add teacher <span aria-hidden="true">→</span>
                 </button>
             </form>
 
             <aside class="admin-invite-steps" aria-label="Invitation steps">
                 <span class="admin-section-kicker">HOW IT WORKS</span>
                 <ol>
-                    <li><span>1</span><div><strong>You invite</strong><small>We email a secure setup link.</small></div></li>
-                    <li><span>2</span><div><strong>They set up</strong><small>They choose a username and password.</small></div></li>
-                    <li><span>3</span><div><strong>They get started</strong><small>They can sign in as soon as setup is done.</small></div></li>
+                    <li><span>1</span><div><strong>You add the account</strong><small>Enter the teacher’s details and credentials.</small></div></li>
+                    <li><span>2</span><div><strong>They sign in</strong><small>The teacher can use the username and password immediately.</small></div></li>
+                    <li><span>3</span><div><strong>You manage access</strong><small>Deactivate or reactivate the account from this page.</small></div></li>
                 </ol>
             </aside>
-        </div>
-
-        <div class="admin-subsection">
-            <div class="admin-subsection-heading">
-                <div><h3>Pending invitations</h3><p>Setup links expire after 48 hours.</p></div>
-                <span class="admin-count-pill admin-count-soft">{{ teacher_invitations|length }} pending</span>
-            </div>
-            {% if teacher_invitations %}
-            <div class="admin-table-scroll">
-                <table class="table admin-table align-middle mb-0">
-                    <thead><tr><th scope="col">Teacher</th><th scope="col">Email</th><th scope="col">Link status</th><th scope="col">Action</th></tr></thead>
-                    <tbody>
-                        {% for invitation in teacher_invitations %}
-                        <tr>
-                            <td><span class="admin-person-name">{{ invitation.full_name }}</span></td>
-                            <td>{{ invitation.email }}</td>
-                            <td>
-                                {% if invitation.expires_at and invitation.expires_at > now %}
-                                <span class="admin-status admin-status-pending">Pending</span>
-                                <span class="admin-expiry">Expires {{ invitation.expires_at.strftime('%b %d, %H:%M') }}</span>
-                                {% else %}
-                                <span class="admin-status admin-status-expired">Expired</span>
-                                {% endif %}
-                            </td>
-                            <td>
-                                <form method="post" action="{{ url_for('resend_teacher_invitation', invitation_id=invitation.id) }}">
-                                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-                                    <button class="btn admin-small-button" type="submit">Resend link</button>
-                                </form>
-                            </td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-            {% else %}
-            <div class="admin-empty-state">
-                <span aria-hidden="true">✦</span>
-                <strong>No pending invitations</strong>
-                <p>When you invite a teacher, their setup status will appear here.</p>
-            </div>
-            {% endif %}
         </div>
 
         <div class="admin-subsection" data-admin-filter>
@@ -237,6 +316,7 @@
                             </td>
                             <td>{{ teacher.email or '—' }}</td>
                             <td>
+                                <div class="admin-teacher-actions">
                                 {% if teacher.is_active %}
                                 <span class="admin-status admin-status-active">Active</span>
                                 {% else %}
@@ -245,17 +325,24 @@
                             </td>
                             <td>
                                 {% if teacher.is_active %}
-                                <form method="post" action="{{ url_for('review_teacher_access', teacher_id=teacher.id, action='deactivate') }}"
+                                <form method="post" action="{{ url_for('admin.review_teacher_access', teacher_id=teacher.id, action='deactivate') }}"
                                       data-confirm="Deactivate {{ teacher.full_name or teacher.username }}? They will be signed out on their next request.">
                                     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                                     <button class="btn admin-small-button admin-danger-button" type="submit">Deactivate</button>
                                 </form>
                                 {% else %}
-                                <form method="post" action="{{ url_for('review_teacher_access', teacher_id=teacher.id, action='reactivate') }}">
+                                <form method="post" action="{{ url_for('admin.review_teacher_access', teacher_id=teacher.id, action='reactivate') }}">
                                     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                                     <button class="btn admin-small-button" type="submit">Reactivate</button>
                                 </form>
                                 {% endif %}
+                                <form method="post"
+                                      action="{{ url_for('admin.delete_teacher', teacher_id=teacher.id) }}"
+                                      data-confirm="Delete {{ teacher.full_name or teacher.username }}? This permanently removes the teacher and their related data.">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                    <button class="btn admin-small-button admin-danger-button" type="submit">Delete</button>
+                                </form>
+                                </div>
                             </td>
                         </tr>
                         {% endfor %}
@@ -267,15 +354,15 @@
             <div class="admin-empty-state">
                 <span aria-hidden="true">◌</span>
                 <strong>No teacher accounts yet</strong>
-                <p>Send an invitation above to get started.</p>
+                <p>Add a teacher above to get started.</p>
             </div>
             {% endif %}
         </div>
     </section>
 
     <section class="admin-panel mb-4" id="subject-access"
-             aria-labelledby="subject-access-title" role="tabpanel"
-             tabindex="0" data-admin-panel="subject-access">
+             aria-labelledby="subject-access-title"
+             data-admin-panel="subject-access">
         <div class="admin-section-heading">
             <div>
                 <span class="admin-section-kicker">TEACHING SCOPE</span>
@@ -283,11 +370,46 @@
                 <p>Choose which subjects each teacher can monitor and manage.</p>
             </div>
         </div>
+        <form class="admin-invite-form mb-4" method="post"
+              action="{{ url_for('admin.add_subject') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <div class="admin-invite-heading">
+                <div>
+                    <h3>Add a subject</h3>
+                    <p>New subjects appear in the access options below.</p>
+                </div>
+            </div>
+            <div class="admin-invite-fields">
+                <div>
+                    <label for="subject-name">Subject name</label>
+                    <input class="form-control" id="subject-name" name="subject"
+                           maxlength="100" placeholder="e.g. Computer Networks" required>
+                </div>
+            </div>
+            <button class="btn admin-submit-button" type="submit">Add subject</button>
+        </form>
+        {% if subject_catalog %}
+        <div class="admin-subject-catalog" aria-label="Available subjects">
+            {% for subject in subject_catalog %}
+            <div class="admin-subject-catalog-row">
+                <span>{{ subject.name }}</span>
+                <form method="post"
+                      action="{{ url_for('admin.delete_subject', subject_id=subject.id) }}"
+                      data-confirm="Delete subject {{ subject.name }}? Its assignments will also be removed.">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <button class="btn admin-small-button admin-danger-button" type="submit">Delete</button>
+                </form>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <p class="admin-note mb-4">No subjects have been added yet.</p>
+        {% endif %}
         {% if teachers %}
         <div class="admin-subject-list">
             {% for teacher in teachers %}
             <form class="admin-subject-row" method="post"
-                  action="{{ url_for('update_teacher_subjects', teacher_id=teacher.id) }}">
+                  action="{{ url_for('admin.update_teacher_subjects', teacher_id=teacher.id) }}">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                 <div class="admin-subject-person">
                     <span class="admin-avatar admin-avatar-small">{{ (teacher.full_name or teacher.username)[:1]|upper }}</span>
@@ -312,8 +434,8 @@
     </section>
 
     <section class="admin-panel" id="recent-accounts"
-             aria-labelledby="accounts-title" role="tabpanel"
-             tabindex="0" data-admin-panel="recent-accounts" data-admin-filter>
+             aria-labelledby="accounts-title"
+             data-admin-panel="recent-accounts" data-admin-filter>
         <div class="admin-section-heading">
             <div>
                 <span class="admin-section-kicker">ACCOUNT DIRECTORY</span>
@@ -327,14 +449,24 @@
                 <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
                 <input type="search" data-filter-search placeholder="Search recent accounts..." autocomplete="off">
             </label>
+            <label class="visually-hidden" for="account-role-filter">Filter by account role</label>
+            <select class="form-select admin-filter-select" id="account-role-filter"
+                    data-filter-role>
+                <option value="all">All roles</option>
+                <option value="student">Students</option>
+                <option value="teacher">Teachers</option>
+                <option value="admin">Administrators</option>
+            </select>
             <span class="admin-result-count" data-result-count aria-live="polite">{{ users|length }} accounts</span>
         </div>
         <div class="admin-table-scroll" data-filter-container>
             <table class="table admin-table align-middle mb-0">
-                <thead><tr><th scope="col">Account</th><th scope="col">Email</th><th scope="col">Role</th><th scope="col">Student access</th></tr></thead>
+                <thead><tr><th scope="col">Account</th><th scope="col">Email</th><th scope="col">Role</th><th scope="col">Student access</th><th scope="col">Manage</th></tr></thead>
                 <tbody>
                     {% for account in users %}
-                    <tr data-filter-row data-search="{{ account.username }} {{ account.full_name or '' }} {{ account.email or '' }} {{ 'Admin' if account.is_admin else ('Teacher' if account.is_teacher else 'Student') }}">
+                    <tr data-filter-row
+                        data-account-role="{{ 'admin' if account.is_admin else ('teacher' if account.is_teacher else 'student') }}"
+                        data-search="{{ account.username }} {{ account.full_name or '' }} {{ account.email or '' }} {{ 'Admin' if account.is_admin else ('Teacher' if account.is_teacher else 'Student') }}">
                         <td>
                             <div class="admin-person">
                                 <span class="admin-avatar admin-avatar-neutral">{{ (account.full_name or account.username)[:1]|upper }}</span>
@@ -347,9 +479,20 @@
                             {% if account.is_admin or account.is_teacher %}Not applicable
                             {% else %}<span class="admin-student-status admin-student-{{ account.approval_status }}">{{ account.approval_status|capitalize }}</span>{% endif %}
                         </td>
+                        <td>
+                            {% if account.id == g.user.id %}
+                            <span class="text-secondary">Current account</span>
+                            {% else %}
+                            <form method="post" action="{{ url_for('admin.delete_account', user_id=account.id) }}"
+                                  data-confirm="Delete {{ account.full_name or account.username }}? This permanently removes the account and its related data.">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                <button class="btn admin-small-button admin-danger-button" type="submit">Delete</button>
+                            </form>
+                            {% endif %}
+                        </td>
                     </tr>
                     {% else %}
-                    <tr><td class="admin-table-empty" colspan="4">No accounts have been created yet.</td></tr>
+                    <tr><td class="admin-table-empty" colspan="5">No accounts have been created yet.</td></tr>
                     {% endfor %}
                 </tbody>
             </table>
@@ -358,8 +501,8 @@
     </section>
 
     <section class="admin-panel mt-4" id="admin-activity"
-             aria-labelledby="admin-history-title" role="tabpanel"
-             tabindex="0" data-admin-panel="admin-activity">
+             aria-labelledby="admin-history-title"
+             data-admin-panel="admin-activity">
         <div class="admin-section-heading">
             <div>
                 <span class="admin-section-kicker">AUDIT HISTORY</span>

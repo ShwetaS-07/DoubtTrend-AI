@@ -63,7 +63,7 @@
                 </p>
                 <p class="mb-0">{{ announcement.body }}</p>
             </div>
-            <form method="post" action="{{ url_for('delete_teacher_announcement', announcement_id=announcement.id) }}"
+            <form method="post" action="{{ url_for('teacher.delete_teacher_announcement', announcement_id=announcement.id) }}"
                   data-confirm="Remove this announcement? Students will no longer see it.">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                 <button class="btn btn-outline-danger btn-sm" type="submit">Delete</button>

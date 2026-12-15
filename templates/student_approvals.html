@@ -37,13 +37,13 @@
                         <td>
                             <div class="d-flex flex-wrap gap-2">
                                 <form method="post"
-                                      action="{{ url_for('review_student_access', student_id=student.id, action='approve') }}"
+                                      action="{{ url_for('admin.review_student_access', student_id=student.id, action='approve') }}"
                                       data-confirm="Approve {{ student.username }}'s account and allow access to the student features?">
                                     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                                     <button class="btn btn-sm btn-success" type="submit">Approve</button>
                                 </form>
                                 <form method="post"
-                                      action="{{ url_for('review_student_access', student_id=student.id, action='reject') }}"
+                                      action="{{ url_for('admin.review_student_access', student_id=student.id, action='reject') }}"
                                       data-confirm="Decline {{ student.username }}'s request? They can update their details and resubmit.">
                                     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                                     <button class="btn btn-sm btn-outline-danger" type="submit">Decline</button>

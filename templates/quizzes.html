@@ -22,7 +22,7 @@
                     {% if attempts_by_quiz.get(quiz.id) %}
                     <p class="small text-muted mb-3">Previous best: {{ attempts_by_quiz[quiz.id]|map(attribute='score')|max }} / {{ quiz.questions|length }}</p>
                     {% endif %}
-                    <a class="btn btn-primary mt-auto" href="{{ url_for('take_quiz', quiz_id=quiz.id) }}">Take the quiz <span aria-hidden="true">→</span></a>
+                    <a class="btn btn-primary mt-auto" href="{{ url_for('student.take_quiz', quiz_id=quiz.id) }}">Take the quiz <span aria-hidden="true">→</span></a>
                 </article>
             </div>
             {% endfor %}

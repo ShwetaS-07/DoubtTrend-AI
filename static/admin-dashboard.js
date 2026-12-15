@@ -1,65 +1,50 @@
 document.addEventListener('DOMContentLoaded', () => {
-    document.querySelectorAll('[data-admin-panel-tablist]').forEach((tablist) => {
-        const tabs = Array.from(tablist.querySelectorAll('[role="tab"]'));
-        const panels = Array.from(document.querySelectorAll('[data-admin-panel]'));
-        const updateOrientation = () => {
-            const orientation = window.matchMedia('(max-width: 767.98px)').matches
-                ? 'horizontal'
-                : 'vertical';
-            tablist.setAttribute('aria-orientation', orientation);
-        };
-        updateOrientation();
-        window.addEventListener('resize', updateOrientation);
-
-        const activateTab = (activeTab, shouldFocus = false) => {
-            const activePanelId = activeTab.getAttribute('aria-controls');
-            tabs.forEach((tab) => {
-                const isActive = tab === activeTab;
-                tab.setAttribute('aria-selected', String(isActive));
-                tab.tabIndex = isActive ? 0 : -1;
-            });
-            panels.forEach((panel) => {
-                panel.hidden = panel.id !== activePanelId;
-            });
-            if (shouldFocus) activeTab.focus();
-        };
-
-        tabs.forEach((tab, index) => {
-            tab.addEventListener('click', () => activateTab(tab));
-            tab.addEventListener('keydown', (event) => {
-                let nextIndex;
-                if (event.key === 'ArrowDown' || event.key === 'ArrowRight') {
-                    nextIndex = (index + 1) % tabs.length;
-                } else if (event.key === 'ArrowUp' || event.key === 'ArrowLeft') {
-                    nextIndex = (index - 1 + tabs.length) % tabs.length;
-                } else if (event.key === 'Home') {
-                    nextIndex = 0;
-                } else if (event.key === 'End') {
-                    nextIndex = tabs.length - 1;
-                } else {
-                    return;
-                }
-                event.preventDefault();
-                activateTab(tabs[nextIndex], true);
-            });
+    const panels = Array.from(document.querySelectorAll('[data-admin-panel]'));
+    const validPanelNames = new Set(panels.map((panel) => panel.dataset.adminPanel));
+    const getPanelName = (panelName) => (
+        validPanelNames.has(panelName) ? panelName : 'overview'
+    );
+    const activatePanel = (panelName) => {
+        const activePanelName = getPanelName(panelName);
+        panels.forEach((panel) => {
+            panel.hidden = panel.dataset.adminPanel !== activePanelName;
         });
-        activateTab(
-            tabs.find((tab) => tab.getAttribute('aria-selected') === 'true') || tabs[0],
-        );
+    };
+    const initialPanel = getPanelName(window.history.state?.adminPanel);
 
-        document.querySelectorAll('[data-admin-panel-open]').forEach((control) => {
-            control.addEventListener('click', (event) => {
-                const targetName = control.dataset.adminPanelOpen;
-                const targetTab = tabs.find(
-                    (tab) => tab.dataset.adminPanelTarget === targetName,
-                );
-                if (!targetTab) return;
+    window.history.replaceState(
+        { ...window.history.state, adminPanel: initialPanel },
+        '',
+        window.location.href,
+    );
+    activatePanel(initialPanel);
 
-                event.preventDefault();
-                activateTab(targetTab);
-                const focusTarget = control.dataset.adminFocus;
-                if (focusTarget) document.querySelector(focusTarget)?.focus();
-            });
+    window.addEventListener('popstate', (event) => {
+        activatePanel(getPanelName(event.state?.adminPanel));
+    });
+
+    document.querySelectorAll('[data-admin-panel-open]').forEach((control) => {
+        control.addEventListener('click', (event) => {
+            const targetName = control.dataset.adminPanelOpen;
+            if (!panels.some((panel) => panel.dataset.adminPanel === targetName)) return;
+
+            event.preventDefault();
+            activatePanel(targetName);
+            window.history.pushState(
+                { ...window.history.state, adminPanel: targetName },
+                '',
+                window.location.href,
+            );
+            const roleFilter = control.dataset.adminRoleFilter;
+            if (roleFilter) {
+                const roleSelect = document.querySelector('[data-filter-role]');
+                if (roleSelect) {
+                    roleSelect.value = roleFilter;
+                    roleSelect.dispatchEvent(new Event('change', { bubbles: true }));
+                }
+            }
+            const focusTarget = control.dataset.adminFocus;
+            if (focusTarget) document.querySelector(focusTarget)?.focus();
         });
     });
 
@@ -67,12 +52,14 @@ document.addEventListener('DOMContentLoaded', () => {
         const rows = Array.from(group.querySelectorAll('[data-filter-row]'));
         const search = group.querySelector('[data-filter-search]');
         const status = group.querySelector('[data-filter-status]');
+        const role = group.querySelector('[data-filter-role]');
         const resultCount = group.querySelector('[data-result-count]');
         const emptyMessage = group.querySelector('[data-filter-empty]');
 
         const updateRows = () => {
             const query = search ? search.value.trim().toLocaleLowerCase() : '';
             const selectedStatus = status ? status.value : 'all';
+            const selectedRole = role ? role.value : 'all';
             let visibleCount = 0;
 
             rows.forEach((row) => {
@@ -80,7 +67,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 const matchesQuery = !query || searchableText.includes(query);
                 const matchesStatus = selectedStatus === 'all'
                     || row.dataset.status === selectedStatus;
-                const visible = matchesQuery && matchesStatus;
+                const matchesRole = selectedRole === 'all'
+                    || row.dataset.accountRole === selectedRole;
+                const visible = matchesQuery && matchesStatus && matchesRole;
                 row.hidden = !visible;
                 if (visible) visibleCount += 1;
             });
@@ -95,6 +84,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         search?.addEventListener('input', updateRows);
         status?.addEventListener('change', updateRows);
+        role?.addEventListener('change', updateRows);
         updateRows();
     });
 });

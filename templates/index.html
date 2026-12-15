@@ -17,7 +17,8 @@
                 <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                 <div class="mb-3">
                     <label for="doubt_text" class="form-label">Describe your difficulty or question:</label>
-                    <textarea class="form-control" id="doubt_text" name="doubt_text" rows="4" placeholder="e.g., How do I convert a relation from 2NF to 3NF?" required></textarea>
+                    <textarea class="form-control" id="doubt_text" name="doubt_text" rows="4"
+                              maxlength="1000" placeholder="e.g., How do I convert a relation from 2NF to 3NF?" required></textarea>
                 </div>
                 <button type="submit" class="btn btn-primary w-100">Analyze & Submit</button>
             </form>
